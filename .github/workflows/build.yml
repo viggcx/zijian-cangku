@@ -1,0 +1,121 @@
+name: Build IPA APK and Windows EXE
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  ios:
+    name: Build unsigned IPA
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install XcodeGen
+        run: brew install xcodegen
+      - name: Generate app icon
+        run: swift scripts/make_icon.swift HooTransfer/Assets.xcassets/AppIcon.appiconset/AppIcon-1024.png
+      - name: Generate Xcode project
+        run: xcodegen generate
+      - name: Build unsigned iOS app
+        run: |
+          xcodebuild \
+            -project HooTransfer.xcodeproj \
+            -scheme HooTransfer \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build/ios \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            build
+      - name: Package IPA
+        run: |
+          APP_PATH="build/ios/Build/Products/Release-iphoneos/HooTransfer.app"
+          test -d "$APP_PATH"
+          rm -rf Payload HooTransfer.ipa
+          mkdir Payload
+          cp -R "$APP_PATH" Payload/
+          zip -qry HooTransfer.ipa Payload
+          ls -lh HooTransfer.ipa
+          unzip -l HooTransfer.ipa | head -30
+      - uses: actions/upload-artifact@v4
+        with:
+          name: HooTransfer-IPA
+          path: HooTransfer.ipa
+
+  android:
+    name: Build APK
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.10.2"
+      - name: Build debug APK
+        run: gradle -p android assembleDebug --stacktrace
+      - name: Prepare APK
+        run: |
+          cp android/app/build/outputs/apk/debug/app-debug.apk HooTransfer.apk
+          ls -lh HooTransfer.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: HooTransfer-APK
+          path: HooTransfer.apk
+
+  windows:
+    name: Build Windows EXE
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+      - name: Publish Windows app
+        shell: pwsh
+        run: |
+          dotnet publish windows/HooTransfer/HooTransfer.csproj `
+            -c Release `
+            -r win-x64 `
+            --self-contained true `
+            -p:PublishSingleFile=true `
+            -p:IncludeNativeLibrariesForSelfExtract=true `
+            -o publish/windows
+          Get-ChildItem publish/windows
+      - name: Prepare EXE
+        shell: pwsh
+        run: |
+          Copy-Item "publish/windows/互传.exe" "HooTransfer-Windows.exe"
+          Get-Item "HooTransfer-Windows.exe" | Format-List Name,Length
+      - uses: actions/upload-artifact@v4
+        with:
+          name: HooTransfer-Windows
+          path: HooTransfer-Windows.exe
+
+  release:
+    name: Publish downloads
+    needs: [ios, android, windows]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: downloads
+          merge-multiple: true
+      - name: List files
+        run: find downloads -type f -ls
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="build-${{ github.run_number }}"
+          gh release create "$TAG" downloads/* \
+            --repo "${{ github.repository }}" \
+            --title "互传 App 第 ${{ github.run_number }} 版" \
+            --notes "iOS 未签名 IPA、Android APK、Windows 免安装 EXE。第一次打开输入网站密码后会自动记住。"
