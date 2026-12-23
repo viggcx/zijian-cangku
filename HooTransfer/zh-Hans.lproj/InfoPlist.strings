@@ -1,0 +1,7 @@
+"CFBundleDisplayName" = "互传";
+"CFBundleName" = "互传";
+"NSPhotoLibraryUsageDescription" = "选择照片和视频发送给其他设备";
+"NSPhotoLibraryAddUsageDescription" = "把收到的照片和视频保存到相册";
+"NSCameraUsageDescription" = "拍照后发送给其他设备";
+"NSMicrophoneUsageDescription" = "录制视频时使用麦克风";
+"NSLocalNetworkUsageDescription" = "发现同一网络里的设备并互传文件";

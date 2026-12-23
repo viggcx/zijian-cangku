@@ -1,6 +1,7 @@
 name: HooTransfer
 options:
   bundleIdPrefix: ci.xyz.eee
+  developmentLanguage: zh-Hans
   deploymentTarget:
     iOS: "15.0"
 targets:
@@ -14,6 +15,10 @@ targets:
       path: HooTransfer/Info.plist
       properties:
         CFBundleDisplayName: 互传
+        CFBundleDevelopmentRegion: zh-Hans
+        CFBundleLocalizations:
+          - zh-Hans
+          - zh-CN
         CFBundleName: 互传
         UILaunchScreen: {}
         UIApplicationSceneManifest:
@@ -38,8 +43,8 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: ci.xyz.eee.transfer
         PRODUCT_NAME: HooTransfer
-        MARKETING_VERSION: "1.0"
-        CURRENT_PROJECT_VERSION: "1"
+        MARKETING_VERSION: "2.0"
+        CURRENT_PROJECT_VERSION: "2"
         TARGETED_DEVICE_FAMILY: "1,2"
         SWIFT_VERSION: "5.0"
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon

@@ -30,7 +30,11 @@ struct WebView: UIViewRepresentable {
         context.coordinator.webView = webView
         context.coordinator.refreshControl = refresh
 
-        webView.load(URLRequest(url: startURL))
+        var request = URLRequest(url: startURL)
+        request.setValue("zh-CN,zh-Hans;q=0.9,zh;q=0.8", forHTTPHeaderField: "Accept-Language")
+        request.cachePolicy = .reloadIgnoringLocalAndRemoteCacheData
+        request.setValue("no-cache", forHTTPHeaderField: "Cache-Control")
+        webView.load(request)
         return webView
     }
 

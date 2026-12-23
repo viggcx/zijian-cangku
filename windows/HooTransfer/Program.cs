@@ -17,6 +17,28 @@ internal sealed class MainForm : Form
 {
     private readonly WebView2 _webView = new();
     private readonly Label _status = new();
+    private readonly Button _pickFolder = new();
+    private readonly Button _openFolder = new();
+    private string _saveFolder = LoadSaveFolder();
+
+    private static string SaveFolderFile => Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+        "HooTransfer", "save-folder.txt");
+    private static string LoadSaveFolder()
+    {
+        try {
+            if (File.Exists(SaveFolderFile)) {
+                var v = File.ReadAllText(SaveFolderFile).Trim();
+                if (!string.IsNullOrWhiteSpace(v)) { Directory.CreateDirectory(v); return v; }
+            }
+        } catch { }
+        return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads");
+    }
+    private void SaveFolderChoice()
+    {
+        try { Directory.CreateDirectory(Path.GetDirectoryName(SaveFolderFile)!);
+              File.WriteAllText(SaveFolderFile, _saveFolder); } catch { }
+    }
 
     public MainForm()
     {
@@ -35,7 +57,30 @@ internal sealed class MainForm : Form
         _status.BackColor = Color.FromArgb(240, 247, 247);
 
         _webView.Dock = DockStyle.Fill;
+        var toolbar = new FlowLayoutPanel { Dock = DockStyle.Top, Height = 52, Padding = new Padding(10, 8, 10, 8),
+            BackColor = Color.FromArgb(240, 247, 247) };
+        _pickFolder.Text = "选择保存位置";
+        _pickFolder.Width = 160; _pickFolder.Height = 36; _pickFolder.Font = new Font(Font.FontFamily, 11);
+        _openFolder.Text = "打开保存文件夹";
+        _openFolder.Width = 170; _openFolder.Height = 36; _openFolder.Font = new Font(Font.FontFamily, 11);
+        _pickFolder.Click += (_, _) =>
+        {
+            using var dlg = new FolderBrowserDialog { Description = "选择互传文件保存到哪里（选一次记住，以后自动存这里）",
+                SelectedPath = Directory.Exists(_saveFolder) ? _saveFolder : "", UseDescriptionForTitle = true };
+            if (dlg.ShowDialog(this) == DialogResult.OK && !string.IsNullOrWhiteSpace(dlg.SelectedPath))
+            {
+                _saveFolder = dlg.SelectedPath; Directory.CreateDirectory(_saveFolder); SaveFolderChoice();
+                _status.Text = $"保存位置已记住：{_saveFolder}，以后收到自动存这里";
+            }
+        };
+        _openFolder.Click += (_, _) =>
+        {
+            Directory.CreateDirectory(_saveFolder);
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(_saveFolder) { UseShellExecute = true });
+        };
+        toolbar.Controls.Add(_pickFolder); toolbar.Controls.Add(_openFolder);
         Controls.Add(_webView);
+        Controls.Add(toolbar);
         Controls.Add(_status);
 
         Load += async (_, _) => await InitializeAsync();
@@ -62,14 +107,12 @@ internal sealed class MainForm : Form
             core.NavigationCompleted += (_, e) =>
             {
                 _status.Text = e.IsSuccess
-                    ? "互传已打开。第一次输入网站密码后会自动记住。"
+                    ? $"互传已打开。保存位置：{_saveFolder}（点上方按钮可改，选一次记住）"
                     : "打开失败，请检查网络后按 F5 刷新。";
             };
             core.DownloadStarting += (_, e) =>
             {
-                var downloads = Path.Combine(
-                    Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
-                    "Downloads");
+                var downloads = _saveFolder;
                 Directory.CreateDirectory(downloads);
                 var fileName = Path.GetFileName(e.DownloadOperation.ResultFilePath);
                 if (string.IsNullOrWhiteSpace(fileName))
@@ -78,12 +121,12 @@ internal sealed class MainForm : Form
                 }
                 e.ResultFilePath = UniquePath(Path.Combine(downloads, fileName));
                 e.Handled = true;
-                _status.Text = $"正在接收：{fileName}，保存到下载文件夹";
+                _status.Text = $"正在接收：{fileName}，保存到 {_saveFolder}";
                 e.DownloadOperation.StateChanged += (_, _) =>
                 {
                     if (e.DownloadOperation.State == CoreWebView2DownloadState.Completed)
                     {
-                        BeginInvoke(() => _status.Text = $"接收完成：{fileName}，已保存到下载文件夹");
+                        BeginInvoke(() => _status.Text = $"接收完成：{fileName}，已保存到 {_saveFolder}");
                     }
                     else if (e.DownloadOperation.State == CoreWebView2DownloadState.Interrupted)
                     {
