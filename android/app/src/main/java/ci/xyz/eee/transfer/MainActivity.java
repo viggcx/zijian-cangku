@@ -3,14 +3,37 @@ package ci.xyz.eee.transfer;
 import android.app.Activity;
 import android.app.DownloadManager;
 import android.content.Intent;
+import android.content.pm.ApplicationInfo;
+import android.content.pm.PackageInfo;
+import android.content.pm.PackageManager;
+import android.graphics.Canvas;
+import android.graphics.drawable.Drawable;
+import android.content.SharedPreferences;
+import android.graphics.Bitmap;
 import android.net.Uri;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.os.Environment;
+import android.database.Cursor;
+import android.provider.OpenableColumns;
+import android.util.Base64;
+import android.webkit.JavascriptInterface;
+import org.json.JSONArray;
+import org.json.JSONObject;
+import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.FileInputStream;
+import java.util.Collections;
+import java.io.InputStream;
+import java.util.ArrayList;
+import java.util.List;
 import android.view.ViewGroup;
 import android.webkit.CookieManager;
 import android.webkit.URLUtil;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
+import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
@@ -20,12 +43,281 @@ import android.widget.ProgressBar;
 import android.widget.Toast;
 
 public class MainActivity extends Activity {
-    private static final String START_URL = "https://eee.xyz.ci/";
+    // 同一个互传服务的三个入口：主域名走 Cloudflare，源站不走。
+    // 安卓网络曾拦 Cloudflare 入口（QUIC/连接重置），所以打不开要自动换下一个，
+    // 并记住上次能打开的入口，下次直接用它。
+    private static final String[] START_URLS = {
+            "https://eee.xyz.ci/",
+            "https://ygmgfc15-node-js-pairdrop.apps-5.websson.cloud/",
+            "https://eee-pairdrop.zhengwei10001.workers.dev/"
+    };
     private static final int FILE_CHOOSER_REQUEST = 1001;
+    private static final long LOAD_TIMEOUT_MS = 12000;
 
     private WebView webView;
     private ProgressBar progressBar;
     private ValueCallback<Uri[]> filePathCallback;
+    private int urlIndex = 0;
+    private boolean pageLoaded = false;
+    private boolean pageFailed = false;
+    private final Handler handler = new Handler(Looper.getMainLooper());
+    // 分享菜单进来的文件/文字，网页通过 AndroidShare 桥分片读取后发送
+    private final List<Uri> sharedUris = new ArrayList<>();
+    private String sharedText = "";
+
+    private void handleShareIntent(Intent intent) {
+        if (intent == null) return;
+        String action = intent.getAction();
+        if (!Intent.ACTION_SEND.equals(action) && !Intent.ACTION_SEND_MULTIPLE.equals(action)) return;
+        sharedUris.clear();
+        sharedText = "";
+        CharSequence text = intent.getCharSequenceExtra(Intent.EXTRA_TEXT);
+        CharSequence subject = intent.getCharSequenceExtra(Intent.EXTRA_SUBJECT);
+        if (text != null) sharedText = text.toString();
+        else if (subject != null) sharedText = subject.toString();
+        try {
+            if (Intent.ACTION_SEND_MULTIPLE.equals(action)) {
+                ArrayList<Uri> list = intent.getParcelableArrayListExtra(Intent.EXTRA_STREAM);
+                if (list != null) sharedUris.addAll(list);
+            } else {
+                Uri uri = intent.getParcelableExtra(Intent.EXTRA_STREAM);
+                if (uri != null) sharedUris.add(uri);
+            }
+        } catch (Exception ignored) {
+        }
+        if (!sharedUris.isEmpty() || !sharedText.isEmpty()) {
+            Toast.makeText(this, "已收到分享内容，打开互传确认发送", Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    private boolean isAllowedShareHost() {
+        if (webView == null || webView.getUrl() == null) return false;
+        String host = Uri.parse(webView.getUrl()).getHost();
+        return "eee.xyz.ci".equals(host)
+                || "ygmgfc15-node-js-pairdrop.apps-5.websson.cloud".equals(host)
+                || "eee-pairdrop.zhengwei10001.workers.dev".equals(host);
+    }
+
+    private class ShareBridge {
+        @JavascriptInterface
+        public String getSharedMeta() {
+            if (!isAllowedShareHost()) return "null";
+            try {
+                if (sharedUris.isEmpty() && sharedText.isEmpty()) return "null";
+                JSONObject meta = new JSONObject();
+                meta.put("text", sharedText);
+                JSONArray files = new JSONArray();
+                for (Uri uri : sharedUris) {
+                    JSONObject f = new JSONObject();
+                    String name = "分享文件";
+                    long size = 0;
+                    try (Cursor c = getContentResolver().query(uri, null, null, null, null)) {
+                        if (c != null && c.moveToFirst()) {
+                            int ni = c.getColumnIndex(OpenableColumns.DISPLAY_NAME);
+                            int si = c.getColumnIndex(OpenableColumns.SIZE);
+                            if (ni >= 0 && c.getString(ni) != null) name = c.getString(ni);
+                            if (si >= 0 && !c.isNull(si)) size = c.getLong(si);
+                        }
+                    } catch (Exception ignored) {
+                    }
+                    String type = getContentResolver().getType(uri);
+                    f.put("name", name);
+                    f.put("type", type == null ? "" : type);
+                    f.put("size", size);
+                    files.put(f);
+                }
+                meta.put("files", files);
+                return meta.toString();
+            } catch (Exception e) {
+                return "null";
+            }
+        }
+
+        @JavascriptInterface
+        public String readChunkBase64(int index, long offset, int length) {
+            if (!isAllowedShareHost() || index < 0 || index >= sharedUris.size()) return "";
+            int len = Math.max(1, Math.min(length, 262144));
+            try (InputStream in = getContentResolver().openInputStream(sharedUris.get(index))) {
+                if (in == null) return "";
+                long skipped = 0;
+                while (skipped < offset) {
+                    long n = in.skip(offset - skipped);
+                    if (n <= 0) break;
+                    skipped += n;
+                }
+                ByteArrayOutputStream out = new ByteArrayOutputStream();
+                byte[] buf = new byte[8192];
+                int remain = len;
+                while (remain > 0) {
+                    int n = in.read(buf, 0, Math.min(buf.length, remain));
+                    if (n < 0) break;
+                    out.write(buf, 0, n);
+                    remain -= n;
+                }
+                return Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP);
+            } catch (Exception e) {
+                return "";
+            }
+        }
+
+        @JavascriptInterface
+        public void clearShared() {
+            sharedUris.clear();
+            sharedText = "";
+        }
+    }
+
+    // 软件互传（像快牙）：列全部已装 App，网页勾选后分片读取 APK 发送。
+    // 只允许互传三个入口域名调用，和分享桥同一道门。
+    private class AppsBridge {
+        private File[] appParts(String packageName) {
+            try {
+                ApplicationInfo info = getPackageManager().getApplicationInfo(packageName, 0);
+                List<File> parts = new ArrayList<>();
+                if (info.sourceDir != null) parts.add(new File(info.sourceDir));
+                if (info.splitSourceDirs != null) {
+                    for (String split : info.splitSourceDirs) parts.add(new File(split));
+                }
+                return parts.toArray(new File[0]);
+            } catch (Exception e) {
+                return new File[0];
+            }
+        }
+
+        private String iconBase64(Drawable icon) {
+            try {
+                int size = 96;
+                Bitmap bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
+                Canvas canvas = new Canvas(bmp);
+                icon.setBounds(0, 0, size, size);
+                icon.draw(canvas);
+                ByteArrayOutputStream out = new ByteArrayOutputStream();
+                bmp.compress(Bitmap.CompressFormat.PNG, 100, out);
+                bmp.recycle();
+                return Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP);
+            } catch (Exception e) {
+                return "";
+            }
+        }
+
+        @JavascriptInterface
+        public String listInstalledApps() {
+            if (!isAllowedShareHost()) return "[]";
+            try {
+                PackageManager pm = getPackageManager();
+                List<ApplicationInfo> apps = pm.getInstalledApplications(0);
+                JSONArray arr = new JSONArray();
+                for (ApplicationInfo info : apps) {
+                    File[] parts = appParts(info.packageName);
+                    if (parts.length == 0 || !parts[0].exists()) continue;
+                    JSONObject a = new JSONObject();
+                    CharSequence label = pm.getApplicationLabel(info);
+                    a.put("label", label == null ? info.packageName : label.toString());
+                    a.put("packageName", info.packageName);
+                    String version = "";
+                    try {
+                        PackageInfo pi = pm.getPackageInfo(info.packageName, 0);
+                        if (pi.versionName != null) version = pi.versionName;
+                    } catch (Exception ignored) {
+                    }
+                    a.put("versionName", version);
+                    boolean system = (info.flags & ApplicationInfo.FLAG_SYSTEM) != 0
+                            && (info.flags & ApplicationInfo.FLAG_UPDATED_SYSTEM_APP) == 0;
+                    a.put("system", system);
+                    JSONArray partArr = new JSONArray();
+                    long total = 0;
+                    for (File f : parts) {
+                        JSONObject part = new JSONObject();
+                        part.put("name", f.getName());
+                        part.put("size", f.length());
+                        total += f.length();
+                        partArr.put(part);
+                    }
+                    a.put("parts", partArr);
+                    a.put("size", total);
+                    a.put("icon", iconBase64(pm.getApplicationIcon(info)));
+                    arr.put(a);
+                }
+                // 用户装的排前面，系统应用排后面；同组按名字排
+                List<JSONObject> sorted = new ArrayList<>();
+                for (int i = 0; i < arr.length(); i++) sorted.add(arr.getJSONObject(i));
+                Collections.sort(sorted, (x, y) -> {
+                    int sx = x.optBoolean("system") ? 1 : 0;
+                    int sy = y.optBoolean("system") ? 1 : 0;
+                    if (sx != sy) return sx - sy;
+                    return x.optString("label").compareToIgnoreCase(y.optString("label"));
+                });
+                JSONArray out = new JSONArray();
+                for (JSONObject a : sorted) out.put(a);
+                return out.toString();
+            } catch (Exception e) {
+                return "[]";
+            }
+        }
+
+        // partIndex: -1 = 主 APK，0.. = 分包 APK（split），和网页约定一致
+        @JavascriptInterface
+        public String readAppChunkBase64(String packageName, int partIndex, long offset, int length) {
+            if (!isAllowedShareHost() || packageName == null) return "";
+            File[] parts = appParts(packageName);
+            int idx = partIndex + 1;
+            if (idx < 0 || idx >= parts.length) return "";
+            int len = Math.max(1, Math.min(length, 262144));
+            try (InputStream in = new FileInputStream(parts[idx])) {
+                long skipped = 0;
+                while (skipped < offset) {
+                    long n = in.skip(offset - skipped);
+                    if (n <= 0) break;
+                    skipped += n;
+                }
+                ByteArrayOutputStream out = new ByteArrayOutputStream();
+                byte[] buf = new byte[8192];
+                int remain = len;
+                while (remain > 0) {
+                    int n = in.read(buf, 0, Math.min(buf.length, remain));
+                    if (n < 0) break;
+                    out.write(buf, 0, n);
+                    remain -= n;
+                }
+                return Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP);
+            } catch (Exception e) {
+                return "";
+            }
+        }
+    }
+
+    private final Runnable loadTimeout = () -> {
+        if (!pageLoaded) {
+            tryNextUrl();
+        }
+    };
+
+    private void loadStartUrl() {
+        SharedPreferences prefs = getSharedPreferences("transfer", MODE_PRIVATE);
+        urlIndex = prefs.getInt("working_url_index", 0);
+        if (urlIndex < 0 || urlIndex >= START_URLS.length) {
+            urlIndex = 0;
+        }
+        pageLoaded = false;
+        pageFailed = false;
+        webView.loadUrl(START_URLS[urlIndex]);
+        handler.removeCallbacks(loadTimeout);
+        handler.postDelayed(loadTimeout, LOAD_TIMEOUT_MS);
+    }
+
+    private void tryNextUrl() {
+        handler.removeCallbacks(loadTimeout);
+        if (urlIndex + 1 >= START_URLS.length) {
+            Toast.makeText(this, "三个入口都打不开，换个网络再试", Toast.LENGTH_LONG).show();
+            return;
+        }
+        urlIndex++;
+        pageLoaded = false;
+        pageFailed = false;
+        Toast.makeText(this, "这个入口打不开，自动换备用入口", Toast.LENGTH_SHORT).show();
+        webView.loadUrl(START_URLS[urlIndex]);
+        handler.postDelayed(loadTimeout, LOAD_TIMEOUT_MS);
+    }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -43,6 +335,7 @@ public class MainActivity extends Activity {
                 ViewGroup.LayoutParams.MATCH_PARENT, 8);
         root.addView(progressBar, progressParams);
         setContentView(root);
+        handleShareIntent(getIntent());
 
         WebSettings settings = webView.getSettings();
         settings.setJavaScriptEnabled(true);
@@ -56,6 +349,9 @@ public class MainActivity extends Activity {
         settings.setUseWideViewPort(true);
         settings.setBuiltInZoomControls(false);
         settings.setDisplayZoomControls(false);
+
+        webView.addJavascriptInterface(new ShareBridge(), "AndroidShare");
+        webView.addJavascriptInterface(new AppsBridge(), "AndroidApps");
 
         CookieManager cookieManager = CookieManager.getInstance();
         cookieManager.setAcceptCookie(true);
@@ -74,6 +370,37 @@ public class MainActivity extends Activity {
                 } catch (Exception ignored) {
                 }
                 return true;
+            }
+
+            @Override
+            public void onPageStarted(WebView view, String url, Bitmap favicon) {
+                pageLoaded = false;
+            }
+
+            @Override
+            public void onPageFinished(WebView view, String url) {
+                if (pageFailed || url == null || !url.startsWith(START_URLS[urlIndex])) {
+                    return;
+                }
+                pageLoaded = true;
+                handler.removeCallbacks(loadTimeout);
+                // 记住这次能打开的入口，下次直接用它
+                for (int i = 0; i < START_URLS.length; i++) {
+                    if (url != null && url.startsWith(START_URLS[i])) {
+                        getSharedPreferences("transfer", MODE_PRIVATE)
+                                .edit().putInt("working_url_index", i).apply();
+                        urlIndex = i;
+                        break;
+                    }
+                }
+            }
+
+            @Override
+            public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
+                if (request.isForMainFrame() && !pageLoaded) {
+                    pageFailed = true;
+                    tryNextUrl();
+                }
             }
         });
 
@@ -125,9 +452,20 @@ public class MainActivity extends Activity {
         });
 
         if (savedInstanceState == null) {
-            webView.loadUrl(START_URL);
+            loadStartUrl();
         } else {
             webView.restoreState(savedInstanceState);
+        }
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        handleShareIntent(intent);
+        // 已在运行中收到分享：刷新页面让网页取走分享内容
+        if ((!sharedUris.isEmpty() || !sharedText.isEmpty()) && webView != null) {
+            webView.reload();
         }
     }
 

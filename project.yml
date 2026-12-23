@@ -35,6 +35,15 @@ targets:
         ITSAppUsesNonExemptEncryption: false
         UIFileSharingEnabled: true
         LSSupportsOpeningDocumentsInPlace: true
+        CFBundleDocumentTypes:
+          - CFBundleTypeName: 互传文件
+            CFBundleTypeRole: Viewer
+            LSHandlerRank: Alternate
+            LSItemContentTypes:
+              - public.data
+              - public.image
+              - public.movie
+              - public.text
         CFBundleURLTypes:
           - CFBundleURLName: ci.xyz.eee.transfer
             CFBundleURLSchemes:

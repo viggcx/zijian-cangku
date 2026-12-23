@@ -13,6 +13,7 @@ struct WebView: UIViewRepresentable {
 
     func makeUIView(context: Context) -> WKWebView {
         let configuration = WKWebViewConfiguration()
+        configuration.userContentController.add(context.coordinator, name: "hooShare")
         configuration.websiteDataStore = .default()
         configuration.allowsInlineMediaPlayback = true
         configuration.mediaTypesRequiringUserActionForPlayback = []
@@ -38,16 +39,97 @@ struct WebView: UIViewRepresentable {
         return webView
     }
 
-    func updateUIView(_ uiView: WKWebView, context: Context) {}
+    func updateUIView(_ uiView: WKWebView, context: Context) {
+        // App 运行中从「文件」打开新文件时，通知网页取走
+        if !state.sharedFileURLs.isEmpty,
+           context.coordinator.lastSharedCount != state.sharedFileURLs.count {
+            context.coordinator.lastSharedCount = state.sharedFileURLs.count
+            uiView.evaluateJavaScript(
+                "window.sharedHandled=false;window.handleSharedIncoming&&handleSharedIncoming()",
+                completionHandler: nil
+            )
+        }
+    }
 
-    final class Coordinator: NSObject, WKNavigationDelegate, WKUIDelegate, WKDownloadDelegate {
+    final class Coordinator: NSObject, WKNavigationDelegate, WKUIDelegate, WKDownloadDelegate, WKScriptMessageHandler {
         private weak var state: AppState?
         weak var webView: WKWebView?
         weak var refreshControl: UIRefreshControl?
         private var downloadDestinations: [ObjectIdentifier: URL] = [:]
+        var lastSharedCount = 0
 
         init(state: AppState) {
             self.state = state
+        }
+
+        // 网页取「文件」打开进来的分享文件：meta / chunk / clear
+        func userContentController(
+            _ userContentController: WKUserContentController,
+            didReceive message: WKScriptMessage
+        ) {
+            guard message.name == "hooShare",
+                  let body = message.body as? [String: Any],
+                  let action = body["action"] as? String else { return }
+            let files = state?.sharedFileURLs ?? []
+            switch action {
+            case "meta":
+                if files.isEmpty {
+                    evaluate("window.__hooNativeMeta && window.__hooNativeMeta('null')")
+                    return
+                }
+                var items: [[String: Any]] = []
+                for url in files {
+                    let attrs = try? FileManager.default.attributesOfItem(atPath: url.path)
+                    let size = (attrs?[.size] as? NSNumber)?.int64Value ?? 0
+                    let name = url.lastPathComponent
+                        .replacingOccurrences(
+                            of: "^[0-9A-Fa-f-]{36}-",
+                            with: "",
+                            options: .regularExpression
+                        )
+                    items.append(["name": name, "type": "", "size": size])
+                }
+                let meta: [String: Any] = ["text": "", "files": items]
+                if let data = try? JSONSerialization.data(withJSONObject: meta),
+                   let json = String(data: data, encoding: .utf8) {
+                    evaluate("window.__hooNativeMeta && window.__hooNativeMeta(\(jsString(json)))")
+                }
+            case "chunk":
+                let index = (body["index"] as? NSNumber)?.intValue ?? -1
+                let offset = (body["offset"] as? NSNumber)?.int64Value ?? 0
+                let length = min((body["length"] as? NSNumber)?.intValue ?? 262144, 262144)
+                var base64 = ""
+                if files.indices.contains(index),
+                   let handle = try? FileHandle(forReadingFrom: files[index]) {
+                    defer { try? handle.close() }
+                    try? handle.seek(toOffset: UInt64(max(0, offset)))
+                    if let data = try? handle.read(upToCount: length) {
+                        base64 = data.base64EncodedString()
+                    }
+                }
+                evaluate("window.__hooNativeChunk && window.__hooNativeChunk(\(index), \(offset), \(jsString(base64)))")
+            case "clear":
+                for url in files { try? FileManager.default.removeItem(at: url) }
+                DispatchQueue.main.async { [weak self] in
+                    self?.state?.sharedFileURLs = []
+                }
+            default:
+                break
+            }
+        }
+
+        private func jsString(_ value: String) -> String {
+            if let data = try? JSONSerialization.data(withJSONObject: [value]),
+               let json = String(data: data, encoding: .utf8) {
+                return String(json.dropFirst().dropLast())
+            }
+            return "''"
+        }
+
+        private func evaluate(_ script: String) {
+            DispatchQueue.main.async { [weak self] in
+                self?.webView?.evaluateJavaScript(script, completionHandler: nil)
+            }
         }
 
         @objc func reload() {

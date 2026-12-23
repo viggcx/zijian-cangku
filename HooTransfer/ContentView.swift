@@ -3,6 +3,24 @@ import SwiftUI
 final class AppState: ObservableObject {
     @Published var isLoading = true
     @Published var message: String?
+    // 「文件」App 里打开到互传的文件（复制到 App 内，网页通过 hooShare 桥分片读取）
+    @Published var sharedFileURLs: [URL] = []
+
+    func acceptSharedFile(_ url: URL) {
+        let accessing = url.startAccessingSecurityScopedResource()
+        defer { if accessing { url.stopAccessingSecurityScopedResource() } }
+        let documents = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+        let folder = documents.appendingPathComponent("SharedInbox", isDirectory: true)
+        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let dest = folder.appendingPathComponent("\(UUID().uuidString)-\(url.lastPathComponent)")
+        do {
+            try FileManager.default.copyItem(at: url, to: dest)
+            sharedFileURLs.append(dest)
+            message = "已收到文件，确认后发送"
+        } catch {
+            message = "文件接收失败，请重试"
+        }
+    }
 }
 
 struct ContentView: View {
@@ -35,6 +53,11 @@ struct ContentView: View {
                     .background(Color.black.opacity(0.78), in: Capsule())
                     .padding(.bottom, 24)
                     .transition(.move(edge: .bottom).combined(with: .opacity))
+            }
+        }
+        .onOpenURL { url in
+            if url.isFileURL {
+                state.acceptSharedFile(url)
             }
         }
         .animation(.easeInOut(duration: 0.25), value: state.message)
