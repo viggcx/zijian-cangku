@@ -1,0 +1,12 @@
+name: Unzip build2 temporary
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  unzip:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract build2
+        run: set -eux; unzip -l hoo-transfer-build2-source.zip; rm -rf /tmp/extract; mkdir -p /tmp/extract; unzip -o hoo-transfer-build2-source.zip -d /tmp/extract; rm -rf /tmp/extract/__MACOSX /tmp/extract/.git; find /tmp/extract -name .DS_Store -delete; SRC=/tmp/extract; if [ ! -e "$SRC/project.yml" ] && [ ! -d "$SRC/HooTransfer" ]; then D=$(find "$SRC" -mindepth 1 -maxdepth 1 -type d); N=$(printf '%s' "$D" | grep -c . || true); F=$(find "$SRC" -mindepth 1 -maxdepth 1 -type f | wc -l); if [ "$N" = "1" ] && [ "$F" = "0" ]; then SRC=$D; fi; fi; find "$SRC" -type f | sort; cp -a "$SRC"/. ./; rm -f hoo-transfer-build2-source.zip .github/workflows/unzip-build2.yml; git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"; git add -A; git status --short; git commit -m "Update to build2 source"; git push
