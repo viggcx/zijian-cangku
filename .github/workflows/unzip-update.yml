@@ -1,6 +1,8 @@
 name: Unzip update temporary
 on:
   workflow_dispatch:
+  push:
+    branches: [update-20261223-1500]
 permissions:
   contents: write
 jobs:
