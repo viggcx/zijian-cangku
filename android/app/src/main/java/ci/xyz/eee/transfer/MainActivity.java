@@ -90,9 +90,13 @@ public class MainActivity extends Activity {
         }
     }
 
+    // JS 桥在后台线程被调用，WebView.getUrl() 只能在主线程读，
+    // 后台线程读会失败/返回空，导致 listInstalledApps 永远返回 []（网页卡“正在读取”）。
+    // 改为页面加载时在主线程记下当前域名，桥只读这个变量。
+    private volatile String currentHost = "";
+
     private boolean isAllowedShareHost() {
-        if (webView == null || webView.getUrl() == null) return false;
-        String host = Uri.parse(webView.getUrl()).getHost();
+        String host = currentHost;
         return "eee.xyz.ci".equals(host)
                 || "ygmgfc15-node-js-pairdrop.apps-5.websson.cloud".equals(host)
                 || "eee-pairdrop.zhengwei10001.workers.dev".equals(host);
@@ -186,7 +190,7 @@ public class MainActivity extends Activity {
 
         private String iconBase64(Drawable icon) {
             try {
-                int size = 96;
+                int size = 64;
                 Bitmap bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
                 Canvas canvas = new Canvas(bmp);
                 icon.setBounds(0, 0, size, size);
@@ -208,6 +212,7 @@ public class MainActivity extends Activity {
                 List<ApplicationInfo> apps = pm.getInstalledApplications(0);
                 JSONArray arr = new JSONArray();
                 for (ApplicationInfo info : apps) {
+                  try {
                     File[] parts = appParts(info.packageName);
                     if (parts.length == 0 || !parts[0].exists()) continue;
                     JSONObject a = new JSONObject();
@@ -235,8 +240,12 @@ public class MainActivity extends Activity {
                     }
                     a.put("parts", partArr);
                     a.put("size", total);
-                    a.put("icon", iconBase64(pm.getApplicationIcon(info)));
+                    // 系统应用不带图标：几百个图标 base64 会让整串 JSON 巨大、读取变慢
+                    a.put("icon", system ? "" : iconBase64(pm.getApplicationIcon(info)));
                     arr.put(a);
+                  } catch (Exception ignored) {
+                    // 单个 App 读失败只跳过它，不能让整个列表变空
+                  }
                 }
                 // 用户装的排前面，系统应用排后面；同组按名字排
                 List<JSONObject> sorted = new ArrayList<>();
@@ -300,6 +309,8 @@ public class MainActivity extends Activity {
         }
         pageLoaded = false;
         pageFailed = false;
+        String h = Uri.parse(START_URLS[urlIndex]).getHost();
+        if (h != null) currentHost = h;
         webView.loadUrl(START_URLS[urlIndex]);
         handler.removeCallbacks(loadTimeout);
         handler.postDelayed(loadTimeout, LOAD_TIMEOUT_MS);
@@ -347,6 +358,9 @@ public class MainActivity extends Activity {
         settings.setMediaPlaybackRequiresUserGesture(false);
         settings.setLoadWithOverviewMode(true);
         settings.setUseWideViewPort(true);
+        // UA 标识：网页靠它认出「在 App 里打开」；旧版 App 没标识又没桥时
+        // 网页会误报网页版。带版本号，网页能提示装的是不是最新版。
+        settings.setUserAgentString(settings.getUserAgentString() + " HooTransferAndroid/1.4");
         settings.setBuiltInZoomControls(false);
         settings.setDisplayZoomControls(false);
 
@@ -375,10 +389,18 @@ public class MainActivity extends Activity {
             @Override
             public void onPageStarted(WebView view, String url, Bitmap favicon) {
                 pageLoaded = false;
+                if (url != null) {
+                    String h = Uri.parse(url).getHost();
+                    if (h != null) currentHost = h;
+                }
             }
 
             @Override
             public void onPageFinished(WebView view, String url) {
+                if (url != null) {
+                    String h = Uri.parse(url).getHost();
+                    if (h != null) currentHost = h;
+                }
                 if (pageFailed || url == null || !url.startsWith(START_URLS[urlIndex])) {
                     return;
                 }

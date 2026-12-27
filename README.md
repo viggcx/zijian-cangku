@@ -22,3 +22,11 @@
 ## 2026-12-23 安卓软件互传（源码已改，未打包）
 - 像快牙传 App：安卓版发送页点「软件互传」，列出手机全部已装 App（图标/名字/版本/大小），勾选一键把 APK 发给绿点选中的设备；分包 App 主包+分包一起发。网页版看不到已装 App，点软件互传提示下载安卓版。
 - 实现：Manifest 加 QUERY_ALL_PACKAGES；MainActivity AppsBridge（listInstalledApps/readAppChunkBase64，只允许 eee/源站/workers.dev 三入口域名）。打包新 APK 装上才生效。
+
+## 2026-12-27 安卓标识+版本号（源码已改，未打包）
+- versionCode 4 / versionName 1.3；UA 加 HooTransferAndroid/1.3，网页靠它认 App 内打开，旧版无桥不再误报网页版、会提示卸载旧版装新版。
+- 注意：CI debug 签名每版不同，覆盖安装会失败，必须先卸载旧版再装新版。
+
+## 2026-12-27 安卓 1.4（versionCode 5）
+- 修 listInstalledApps 后台线程读 WebView.getUrl() 永远返回空列表：主线程记录 currentHost，桥只读该变量；单个 App 读取失败跳过，系统应用不带图标、图标 64px。
+- UA HooTransferAndroid/1.4。CI debug 签名每版不同，装新版须先卸载旧版。
