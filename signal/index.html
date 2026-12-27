@@ -201,27 +201,57 @@ function render(){
   document.getElementById('kRef').textContent=STOCK[market].time;
   box.innerHTML=zonesHtml('',[],[],'点「立即扫一轮」扫'+STOCK[market].name+'全部股票，能买的A档进这里。','过3–4关的进这里，先别追。没数据不编票。');
 }
-async function fetchAllStocks(cfg){
-  var rows=[],total=0,from=0;
-  while(from===0||rows.length<total){
-    var r=await fetch('https://scanner.tradingview.com/'+cfg.tv+'/scan',{
-      method:'POST',headers:{'Content-Type':'text/plain'},
-      body:JSON.stringify({
-        columns:['name','description','close','change','volume','Value.Traded','high','low','relative_volume_10d_calc'],
-        range:[from,from+10000],
-        sort:{sortBy:'Value.Traded',sortOrder:'desc'},
-        filter:[{left:'type',operation:'equal',right:'stock'}]
-      })});
-    if(!r.ok)throw new Error('http'+r.status);
-    var j=await r.json();
-    if(!j||!j.data)throw new Error('empty');
-    total=j.totalCount||j.data.length;
-    rows=rows.concat(j.data);
-    if(!j.data.length)break;
-    from+=10000;
-    if(from>30000)break;
+async function tvScan(cfg,body){
+  var last;
+  for(var i=0;i<3;i++){
+    try{
+      var ctl=new AbortController();var tm=setTimeout(function(){ctl.abort();},15000);
+      var r=await fetch('https://scanner.tradingview.com/'+cfg.tv+'/scan',{
+        method:'POST',headers:{'Content-Type':'text/plain'},signal:ctl.signal,
+        body:JSON.stringify(body)});
+      clearTimeout(tm);
+      if(!r.ok)throw new Error('http'+r.status);
+      var j=await r.json();
+      if(!j||!j.data)throw new Error('empty');
+      return j;
+    }catch(e){last=e;await new Promise(function(res){setTimeout(res,800*(i+1));});}
   }
-  return{rows:rows,total:total};
+  throw last;
+}
+async function fetchAllStocks(cfg){
+  var cols=['name','description','close','change','volume','Value.Traded','high','low','relative_volume_10d_calc'];
+  var all=await tvScan(cfg,{columns:['name'],range:[0,1],
+    filter:[{left:'type',operation:'equal',right:'stock'}]});
+  var j=await tvScan(cfg,{columns:cols,range:[0,800],
+    sort:{sortBy:'Value.Traded',sortOrder:'desc'},
+    filter:[{left:'type',operation:'equal',right:'stock'},
+      {left:'change',operation:'in_range',right:[cfg.chMin,cfg.chMax]},
+      {left:'Value.Traded',operation:'greater',right:cfg.amt/20}]});
+  return{rows:j.data,total:all.totalCount||j.totalCount};
+}
+function cnNames(cards){
+  return new Promise(function(resolve){
+    var codes=cards.slice(0,160).map(function(c){
+      var n=('000000'+c.code).slice(-6);
+      return (/^[69]/.test(n)?'sh':'sz')+n;});
+    if(!codes.length)return resolve();
+    var done=false;
+    function finish(){
+      if(done)return;done=true;
+      cards.forEach(function(c){
+        var n=('000000'+c.code).slice(-6);
+        var key='v_'+(/^[69]/.test(n)?'sh':'sz')+n;
+        try{var v=window[key];if(v){var f=v.split('~');if(f[1])c.name=f[1];}}catch(e){}
+      });
+      resolve();
+    }
+    var sc=document.createElement('script');
+    sc.charset='gbk';
+    sc.src='https://qt.gtimg.cn/q='+codes.join(',');
+    sc.onload=finish;sc.onerror=finish;
+    setTimeout(finish,6000);
+    document.head.appendChild(sc);
+  });
 }
 async function scanStock(){
   var cfg=STOCK[market],box=document.getElementById('signals');
@@ -233,8 +263,8 @@ async function scanStock(){
       .filter(function(x){return x.p>0&&x.vol>0&&isFinite(x.ch);})
       .sort(function(a,b){return b.vol-a.vol;});
     if(!data.length)throw new Error('nodata');
-    document.getElementById('kRef').textContent=data.length+'只';
-    document.getElementById('meta').textContent='数据源 TradingView公开行情 · '+cfg.name+'全部'+data.length+'只 · 按成交额排序 · '
+    document.getElementById('kRef').textContent=res.total+'只';
+    document.getElementById('meta').textContent='数据源 TradingView公开行情 · '+cfg.name+'全部'+res.total+'只 · 按成交额排序 · '
       +new Date().toLocaleString('zh-CN')+' · 只提示不下单';
     var cards=[];
     data.forEach(function(x){
@@ -252,10 +282,11 @@ async function scanStock(){
     cards.sort(function(a,b){return b.vol-a.vol;});
     var buy=cards.filter(function(c){return c.lvl==='A';});
     var warn=cards.filter(function(c){return c.lvl==='W';});
-    box.innerHTML=zonesHtml('已扫'+cfg.name+'全部'+data.length+'只 · 买入区A档'+buy.length+'只 · 预警区'+warn.length+'只 · 按成交额排序',
-      buy.map(function(c){return stockCard(c,cfg);}),
-      warn.map(function(c){return stockCard(c,cfg);}),
-      '已扫'+cfg.name+'全部'+data.length+'只，本轮没有能买的。静默。不追、不编。',
+    if(market==='cn')await cnNames(cards);
+    box.innerHTML=zonesHtml('已扫'+cfg.name+'全部'+res.total+'只 · 买入区A档'+buy.length+'只 · 预警区'+warn.length+'只 · 按成交额排序',
+      buy.slice(0,100).map(function(c){return stockCard(c,cfg);}),
+      warn.slice(0,100).map(function(c){return stockCard(c,cfg);}),
+      '已扫'+cfg.name+'全部'+res.total+'只，本轮没有能买的。静默。不追、不编。',
       '本轮没有预警。');
     cards.filter(function(c){return c.lvl==='A';}).forEach(function(c){
       try{var a=JSON.parse(localStorage.getItem('sig_log')||'[]');
@@ -266,7 +297,7 @@ async function scanStock(){
     });
     logRender();
   }catch(e){
-    box.innerHTML=emptyCard('行情拉取失败','当前打开方式或网络拉不到'+cfg.name+'行情。换浏览器打开或开节点再扫。没数据不编票。');
+    box.innerHTML=emptyCard('行情拉取失败','拉不到'+cfg.name+'行情（'+(e&&e.message||e)+'）。点立即扫一轮重试，或开节点再扫。没数据不编票。');
   }
 }
 async function scan(){
