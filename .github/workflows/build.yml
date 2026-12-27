@@ -101,13 +101,19 @@ jobs:
 
   release:
     name: Publish downloads
-    needs: [ios, android, windows]
+    needs: [android, windows]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4
         with:
           path: downloads
           merge-multiple: true
+      - name: Download previous IPA
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p downloads
+          gh release download --repo "${{ github.repository }}" --pattern "*.ipa" --dir downloads || echo "No previous IPA found, skipping."
       - name: List files
         run: find downloads -type f -ls
       - name: Create GitHub Release
