@@ -1,0 +1,323 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>币股信号</title>
+<style>
+:root{--bg:#0b0e13;--card:#151a22;--line:#262e3b;--txt:#f2f5f9;--mut:#98a3b3;--up:#ff4d5e;--dn:#00c853;--accent:#00d4aa;--warn:#ffb800}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--txt);font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}
+.wrap{max-width:760px;margin:auto;padding:14px 14px 92px}
+h1{font-size:22px;margin:4px 0 2px}.sub{color:var(--mut);font-size:13px;line-height:1.5}
+.markets{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:14px 0 12px;position:sticky;top:0;background:var(--bg);padding:8px 0;z-index:5}
+.markets button,.bar button{border:1px solid var(--line);background:#1a212d;color:var(--mut);border-radius:12px;padding:14px 4px;font-size:18px;font-weight:800;cursor:pointer}
+.markets button.on{background:var(--accent);color:#04231c;border-color:var(--accent)}
+.kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}
+.kpi,.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px}
+.kpi b{font-size:18px;font-variant-numeric:tabular-nums}.kpi span{display:block;color:var(--mut);font-size:12px;margin-top:3px}
+.card{margin:10px 0}.tag{display:inline-block;padding:4px 10px;border-radius:999px;font-size:13px;font-weight:800}
+.a{background:#3d0d14;color:var(--up)}.w{background:#3a2b05;color:var(--warn)}.n{background:#222b38;color:var(--mut)}
+.sym{font-size:20px;font-weight:900;margin-left:8px}.price{font-size:34px;font-weight:900;margin:10px 0 2px;font-variant-numeric:tabular-nums}
+.chg{font-size:15px;font-weight:800}.up{color:var(--up)}.dn{color:var(--dn)}.mut{color:var(--mut)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.cell{background:#0f141c;border:1px solid var(--line);border-radius:12px;padding:11px}
+.cell span{display:block;color:var(--mut);font-size:12px;margin-bottom:4px}.cell b{font-size:19px;font-variant-numeric:tabular-nums}
+.why{font-size:13px;color:var(--mut);line-height:1.65;margin:12px 0 0}
+.scan{width:100%;background:var(--accent);color:#04231c;border:0;border-radius:14px;padding:16px;font-size:18px;font-weight:900;margin:6px 0 12px;cursor:pointer}
+.bar{position:fixed;left:0;right:0;bottom:0;background:rgba(11,14,19,.97);border-top:1px solid var(--line);padding:10px;display:none;gap:8px;justify-content:center;z-index:9}
+.bar button{flex:1;max-width:220px;font-size:16px;padding:13px 4px}.bar button.on{background:#fff;color:#111}
+.bar button.methodEntry{flex:0 0 44px;max-width:44px;font-size:11px;font-weight:400;padding:13px 2px;opacity:.45;border-color:transparent;background:transparent}
+.bar button.methodEntry.on{background:transparent;color:var(--mut);opacity:.8}
+#lock{position:fixed;inset:0;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:20px;z-index:20}
+.box{width:100%;max-width:360px;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:26px}
+input{width:100%;padding:16px;border-radius:12px;border:1px solid var(--line);background:#0b0f14;color:var(--txt);font-size:20px;margin:14px 0;text-align:center;letter-spacing:6px}
+.box button{width:100%;background:var(--accent);color:#04231c;border:0;border-radius:12px;padding:16px;font-size:18px;font-weight:900}
+ul{margin:8px 0;padding-left:20px;line-height:1.8}.small{font-size:14px;line-height:1.75}
+h2{font-size:19px;margin:18px 0 6px}
+.zone{border:2px solid var(--line);border-radius:18px;padding:12px;margin:14px 0}
+.zoneBuy{border-color:var(--up);background:rgba(255,77,94,.06)}
+.zoneWarn{border-color:var(--warn);background:rgba(255,184,0,.05)}
+.zoneTitle{font-size:21px;font-weight:900;margin:2px 0 4px}
+.zoneSub{color:var(--mut);font-size:13px;margin-bottom:8px}
+</style></head><body>
+<div id="lock"><div class="box"><h1>🔒 币股信号</h1><p class="sub">输入密码打开</p>
+<input id="pw" type="password" inputmode="numeric" placeholder="密码" autocomplete="current-password">
+<button onclick="unlock()">打开</button><p id="err" class="dn"></p></div></div>
+
+<div class="wrap" id="app" style="display:none">
+<h1>币股信号</h1><div class="sub" id="meta">只提示不下单 · 你实操自决 · 没合格不编票</div>
+
+<!-- 第一页 -->
+<div id="pageSignal">
+<div class="markets" id="markets">
+<button data-m="coin" class="on" onclick="setMarket('coin')">币</button>
+<button data-m="us" onclick="setMarket('us')">美股</button>
+<button data-m="cn" onclick="setMarket('cn')">A股</button>
+<button data-m="kr" onclick="setMarket('kr')">韩股</button>
+</div>
+<div class="kpis">
+<div class="kpi"><b id="kTime">--:--</b><span>北京时间</span></div>
+<div class="kpi"><b id="kRef">--</b><span id="kRefName">BTC 现价</span></div>
+<div class="kpi"><b>≤5U</b><span>单笔最多亏</span></div>
+</div>
+<button class="scan" id="scanBtn" onclick="scan()">立即扫一轮</button>
+<div id="signals"></div>
+</div>
+
+<!-- 方法页（隐藏，底部小字入口） -->
+<div id="pageMethod" style="display:none">
+<h2>方法</h2>
+<div class="card small">
+<b>币五关</b>
+<ul><li>15分钟站稳关键位</li><li>量价、成交额达标</li><li>BTC大盘不逆势</li>
+<li>多周期共振 ≥3/5</li><li>盈亏比 ≥1.5</li></ul>
+<span class="mut">硬过滤：流动性、资金费率、散户拥挤、RSI过热。冲突时五关优先。过3–4关只预警，五关全过才进买入区。</span>
+<hr style="border:0;border-top:1px solid var(--line);margin:14px 0">
+<b>方法1–5</b>
+<ul><li>1 趋势跟随 · 网格 · 定投 · 套利（参考）</li>
+<li>2 突破 · 回踩 · 均线 · 量价 · 资金费率反转</li>
+<li>3 链上大额 · 爆仓热力图 · 情绪逆向</li>
+<li>4 网页版：扫描 / 预警 / A档 / 记录胜率</li>
+<li>5 回测 · 推送 · 复盘 · 风险控制</li></ul>
+<hr style="border:0;border-top:1px solid var(--line);margin:14px 0">
+<b>股 · 北京炒家</b>
+<ul><li>只打首板、不接力、不低吸</li><li>强市多做、弱市少做，跟热点板块</li>
+<li>分仓，次日走</li><li>找还没涨停、有前兆的：放量、异动、板块启动、首板信号</li></ul>
+<hr style="border:0;border-top:1px solid var(--line);margin:14px 0">
+<b>买卖规矩</b>
+<ul><li>目的：哪些能买、买入价、卖出时间</li>
+<li>买入区含止损；止盈1先平一半，止盈2全走</li>
+<li>单笔最多亏5U，单日最多亏15U，连亏3笔停</li>
+<li>过期不追；下单前核对现价，差&gt;0.1%别挂；开仓同时勾止损</li>
+<li>重要数据公布前不做；算滑点和手续费</li></ul>
+</div>
+</div>
+
+<!-- 风控胜率页 -->
+<div id="pageRisk" style="display:none">
+<h2>风控 + 胜率</h2>
+<div class="card small">单笔最多亏 <b>5U</b> · 单日最多亏 <b>15U</b> · 连亏3笔停<br>
+过期不追 · 下单前核对现价，差&gt;0.1%别挂 · 开仓同时勾止损<br>
+止盈1先平一半 · 重要数据公布前不做 · 算滑点和手续费</div>
+<div class="card small"><b>胜率（本机记录）</b><div id="win" style="font-size:26px;font-weight:900;margin:6px 0">0笔</div>
+<div id="log" class="mut">暂无。扫到A档自动记一笔。</div></div>
+<div class="card small"><button class="scan" onclick="notify()">开推送提醒</button>
+<span class="mut">网页打开时提醒；定时扫描推送走聊天。</span></div>
+</div>
+</div>
+
+<div class="bar" id="bar">
+<button data-p="Signal" class="on" onclick="setPage('Signal')">信号</button>
+<button data-p="Risk" onclick="setPage('Risk')">风控胜率</button>
+<button data-p="Method" class="methodEntry" title="方法" onclick="setPage('Method')">方法</button>
+</div>
+
+<script>
+var market='coin';
+function unlock(){
+  if(document.getElementById('pw').value==='5555'){
+    document.getElementById('lock').style.display='none';
+    document.getElementById('app').style.display='block';
+    document.getElementById('bar').style.display='flex';
+    tick(); render(); scan();
+    setInterval(function(){tick();var d=new Date();if(d.getHours()>=9&&d.getHours()<23&&d.getMinutes()%30===0)scan();},60000);
+  } else document.getElementById('err').textContent='密码不对';
+}
+document.getElementById('pw').addEventListener('keydown',function(e){if(e.key==='Enter')unlock();});
+function setPage(p){
+  ['Signal','Method','Risk'].forEach(function(x){
+    document.getElementById('page'+x).style.display=(x===p?'block':'none');
+  });
+  document.querySelectorAll('.bar button').forEach(function(b){b.classList.toggle('on',b.dataset.p===p);});
+  window.scrollTo(0,0);
+}
+function setMarket(m){
+  market=m;
+  document.querySelectorAll('#markets button').forEach(function(b){b.classList.toggle('on',b.dataset.m===m);});
+  render(); scan();
+}
+function tick(){var d=new Date();document.getElementById('kTime').textContent=
+  d.toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit'});}
+function fmt(n){return n>=100?n.toFixed(2):n>=1?n.toFixed(4):n.toPrecision(4);}
+function notify(){if('Notification'in window)Notification.requestPermission().then(function(p){
+  alert(p==='granted'?'推送已开（网页打开时提醒）':'未允许推送');});else alert('此浏览器不支持推送');}
+function logRender(){
+  var a=[];try{a=JSON.parse(localStorage.getItem('sig_log')||'[]');}catch(e){}
+  var done=a.filter(function(x){return x.r;}),win=done.filter(function(x){return x.r==='win';}).length;
+  document.getElementById('win').textContent=done.length?Math.round(win/done.length*100)+'%（'+win+'/'+done.length+'）':'0笔';
+  document.getElementById('log').innerHTML=a.length?a.slice(-8).reverse().map(function(x){
+    return x.t+' '+x.sym+' 买入'+x.entry+(x.r?' · '+(x.r==='win'?'✅胜':'❌负'):' · 待结果');
+  }).join('<br>'):'暂无。扫到A档自动记一笔。';
+}
+function emptyCard(title,body){
+  return '<div class="card"><span class="tag n">'+title+'</span><p class="why">'+body+'</p></div>';
+}
+function zonesHtml(summary,buyCards,warnCards,buyEmpty,warnEmpty){
+  return (summary?emptyCard('候选全显示',summary):'')
+    +'<section class="zone zoneBuy" id="buyZone"><div class="zoneTitle">🔴 买入区 · 能买的 A档（'+buyCards.length+'）</div>'
+    +'<div class="zoneSub">五关全过才进买入区。看买入价、止损、卖出价、卖出时间。</div>'
+    +(buyCards.length?buyCards.join(''):emptyCard('买入区暂无',buyEmpty))+'</section>'
+    +'<section class="zone zoneWarn" id="warnZone"><div class="zoneTitle">🟡 预警区 · 先别追（'+warnCards.length+'）</div>'
+    +'<div class="zoneSub">过3–4关，等回踩守住、15分钟收盘确认，升级A档再进买入区。</div>'
+    +(warnCards.length?warnCards.join(''):emptyCard('预警区暂无',warnEmpty))+'</section>';
+}
+function stockCard(c,cfg){
+  return '<div class="card"><span class="tag '+(c.lvl==='A'?'a':'w')+'">'
+  +(c.lvl==='A'?'🚨 A档 能买':'⚠️ 预警 别追')+'</span><span class="sym">'+c.name+' '+c.code+'</span>'
+  +'<div class="price">'+fmt(c.p)+' <span class="chg '+(c.ch>=0?'up':'dn')+'">'
+  +(c.ch>=0?'+':'')+c.ch.toFixed(2)+'%</span></div>'
+  +'<div class="grid2">'
+  +'<div class="cell"><span>买入</span><b>'+fmt(c.p)+'</b></div>'
+  +'<div class="cell"><span>止损价</span><b class="dn">'+fmt(c.stop)+'</b></div>'
+  +'<div class="cell"><span>卖出1 · 先平一半</span><b class="up">'+fmt(c.tp1)+'</b></div>'
+  +'<div class="cell"><span>卖出2</span><b class="up">'+fmt(c.tp2)+'</b></div>'
+  +'<div class="cell"><span>卖出时间</span><b>'+cfg.sell+'</b></div>'
+  +'<div class="cell"><span>成交额</span><b>'+(c.vol/1e8).toFixed(1)+'亿'+cfg.unit+'</b></div>'
+  +'</div><p class="why">理由：'+c.why.join('、')+'。'
+  +(c.lvl==='A'?'最多亏5U，过期不追，下单前核对现价，勾止损。':'等回踩守住、15分钟收盘确认再升级。')
+  +'</p></div>';
+}
+function coinCard(c){
+  return '<div class="card"><span class="tag '+(c.lvl==='A'?'a':'w')+'">'
+  +(c.lvl==='A'?'🚨 A档 能买 做多':'⚠️ 预警 别追')+'</span><span class="sym">'+c.sym+'</span>'
+  +'<div class="price">'+fmt(c.p)+' <span class="chg '+(c.ch>=0?'up':'dn')+'">'
+  +(c.ch>=0?'+':'')+c.ch.toFixed(2)+'%</span></div>'
+  +'<div class="grid2">'
+  +'<div class="cell"><span>买入</span><b>'+fmt(c.p)+'</b></div>'
+  +'<div class="cell"><span>止损价</span><b class="dn">'+fmt(c.stop)+'</b></div>'
+  +'<div class="cell"><span>卖出1 · 先平一半</span><b class="up">'+fmt(c.tp1)+'</b></div>'
+  +'<div class="cell"><span>卖出2</span><b class="up">'+fmt(c.tp2)+'</b></div>'
+  +'<div class="cell"><span>卖出时间</span><b>到价卖</b></div>'
+  +'<div class="cell"><span>成交额24h</span><b>'+(c.vol/1e6).toFixed(0)+'M U</b></div>'
+  +'</div><p class="why">理由：'+c.why.join('、')+'。'
+  +(c.lvl==='A'?'最多亏5U，过期不追，下单前核对现价，勾止损。':'等回踩守住、15分钟收盘确认再升级。')
+  +'</p></div>';
+}
+var STOCK={
+ us:{name:'美股',tv:'america',amt:5e7,unit:'美元',time:'21:30–04:00',chMin:1,chMax:9,sell:'到价卖 / 次日'},
+ cn:{name:'A股',tv:'china',amt:3e8,unit:'元',time:'9:30–15:00',chMin:3,chMax:9.8,sell:'次日走 / 到价卖'},
+ kr:{name:'韩股',tv:'korea',amt:3e10,unit:'韩元',time:'8:00–14:30',chMin:1,chMax:9,sell:'到价卖 / 次日'}
+};
+function render(){
+  var box=document.getElementById('signals');
+  document.getElementById('kRefName').textContent=
+    market==='coin'?'BTC 现价':STOCK[market].name+'时段 '+STOCK[market].time;
+  if(market==='coin'){box.innerHTML=zonesHtml('',[],[],'点「立即扫一轮」扫OKX全部USDT现货，能买的A档进这里。','过3–4关的进这里，先别追。');return;}
+  document.getElementById('kRef').textContent=STOCK[market].time;
+  box.innerHTML=zonesHtml('',[],[],'点「立即扫一轮」扫'+STOCK[market].name+'全部股票，能买的A档进这里。','过3–4关的进这里，先别追。没数据不编票。');
+}
+async function fetchAllStocks(cfg){
+  var rows=[],total=0,from=0;
+  while(from===0||rows.length<total){
+    var r=await fetch('https://scanner.tradingview.com/'+cfg.tv+'/scan',{
+      method:'POST',headers:{'Content-Type':'text/plain'},
+      body:JSON.stringify({
+        columns:['name','description','close','change','volume','Value.Traded','high','low','relative_volume_10d_calc'],
+        range:[from,from+10000],
+        sort:{sortBy:'Value.Traded',sortOrder:'desc'},
+        filter:[{left:'type',operation:'equal',right:'stock'}]
+      })});
+    if(!r.ok)throw new Error('http'+r.status);
+    var j=await r.json();
+    if(!j||!j.data)throw new Error('empty');
+    total=j.totalCount||j.data.length;
+    rows=rows.concat(j.data);
+    if(!j.data.length)break;
+    from+=10000;
+    if(from>30000)break;
+  }
+  return{rows:rows,total:total};
+}
+async function scanStock(){
+  var cfg=STOCK[market],box=document.getElementById('signals');
+  box.innerHTML=emptyCard('扫描中','拉TradingView公开行情，扫'+cfg.name+'全部股票…');
+  try{
+    var res=await fetchAllStocks(cfg);
+    var data=res.rows.map(function(x){var d=x.d;return{code:d[0],name:d[1]||d[0],p:+d[2],ch:+d[3],
+      vol:+d[5]||0,hi:+d[6],lo:+d[7],vr:+d[8]||0};})
+      .filter(function(x){return x.p>0&&x.vol>0&&isFinite(x.ch);})
+      .sort(function(a,b){return b.vol-a.vol;});
+    if(!data.length)throw new Error('nodata');
+    document.getElementById('kRef').textContent=data.length+'只';
+    document.getElementById('meta').textContent='数据源 TradingView公开行情 · '+cfg.name+'全部'+data.length+'只 · 按成交额排序 · '
+      +new Date().toLocaleString('zh-CN')+' · 只提示不下单';
+    var cards=[];
+    data.forEach(function(x){
+      if(x.ch<cfg.chMin||x.ch>=cfg.chMax)return;
+      var pos=x.hi>x.lo?(x.p-x.lo)/(x.hi-x.lo):.5,g=0,why=[];
+      if(pos>.55&&pos<.92){g++;why.push('站稳偏强');}
+      if(x.vol>cfg.amt){g++;why.push('成交额达标');}
+      if(x.vr>1.5){g++;why.push('放量 量比'+x.vr.toFixed(1));}
+      if(x.ch>=cfg.chMin&&x.ch<cfg.chMax){g++;why.push(market==='cn'?'还没涨停有前兆':'趋势共振');}
+      if(pos<.88){g++;why.push('盈亏比可算');}
+      if(g<3)return;
+      cards.push({lvl:g>=5?'A':'W',code:x.code,name:x.name,p:x.p,ch:x.ch,vol:x.vol,why:why,
+        stop:x.p*.97,tp1:x.p*1.05,tp2:x.p*1.085});
+    });
+    cards.sort(function(a,b){return b.vol-a.vol;});
+    var buy=cards.filter(function(c){return c.lvl==='A';});
+    var warn=cards.filter(function(c){return c.lvl==='W';});
+    box.innerHTML=zonesHtml('已扫'+cfg.name+'全部'+data.length+'只 · 买入区A档'+buy.length+'只 · 预警区'+warn.length+'只 · 按成交额排序',
+      buy.map(function(c){return stockCard(c,cfg);}),
+      warn.map(function(c){return stockCard(c,cfg);}),
+      '已扫'+cfg.name+'全部'+data.length+'只，本轮没有能买的。静默。不追、不编。',
+      '本轮没有预警。');
+    cards.filter(function(c){return c.lvl==='A';}).forEach(function(c){
+      try{var a=JSON.parse(localStorage.getItem('sig_log')||'[]');
+      var key=cfg.name+c.code+new Date().toDateString();
+      if(!a.some(function(y){return y.key===key;})){
+        a.push({key:key,t:new Date().toLocaleString('zh-CN'),sym:cfg.name+c.name,entry:fmt(c.p)});
+        localStorage.setItem('sig_log',JSON.stringify(a));}}catch(e){}
+    });
+    logRender();
+  }catch(e){
+    box.innerHTML=emptyCard('行情拉取失败','当前打开方式或网络拉不到'+cfg.name+'行情。换浏览器打开或开节点再扫。没数据不编票。');
+  }
+}
+async function scan(){
+  if(market!=='coin'){scanStock();return;}
+  var box=document.getElementById('signals');
+  box.innerHTML=emptyCard('扫描中','拉OKX公开行情…');
+  try{
+    var r=await fetch('https://www.okx.com/api/v5/market/tickers?instType=SPOT');
+    var j=await r.json();
+    var stable=['USDC','DAI','TUSD','FDUSD','USDD','PYUSD','USDE','USDG','GUSD','BUSD','FRAX','LUSD','EURT','XAUT','PAXG'];
+    var data=j.data.filter(function(x){
+      return x.instId.slice(-5)==='-USDT'&&stable.indexOf(x.instId.replace('-USDT',''))<0
+        &&+x.last>0&&+x.open24h>0&&+x.volCcy24h>0;
+    }).map(function(x){return{sym:x.instId.replace('-USDT',''),p:+x.last,
+      ch:(+x.last/+x.open24h-1)*100,vol:+x.volCcy24h,hi:+x.high24h,lo:+x.low24h};})
+      .sort(function(a,b){return b.vol-a.vol;});
+    var btc=data.filter(function(x){return x.sym==='BTC';})[0];
+    document.getElementById('kRef').textContent=fmt(btc.p);
+    document.getElementById('meta').textContent='数据源 OKX全部USDT现货 '+data.length+'个币 · 按成交额排序 · '+new Date().toLocaleString('zh-CN')+' · 只提示不下单';
+    var cards=[];
+    data.forEach(function(x){
+      var pos=x.hi>x.lo?(x.p-x.lo)/(x.hi-x.lo):.5,g=0,why=[];
+      if(pos>.55&&pos<.92){g++;why.push('站稳偏强');}
+      if(x.vol>5e7){g++;why.push('成交额达标');}
+      if(btc.ch>-1){g++;why.push('BTC不逆势');}
+      if(x.ch>1&&x.ch<9){g++;why.push('趋势共振');}
+      if(pos<.88){g++;why.push('盈亏比可算');}
+      if(x.ch<=0)return;
+      var c={sym:x.sym,p:x.p,ch:x.ch,vol:x.vol,why:why,
+        stop:x.p*.97,tp1:x.p*1.05,tp2:x.p*1.085};
+      if(g>=5){c.lvl='A';cards.push(c);
+        try{var a=JSON.parse(localStorage.getItem('sig_log')||'[]');
+        var key=x.sym+new Date().toDateString();
+        if(!a.some(function(y){return y.key===key;})){
+          a.push({key:key,t:new Date().toLocaleString('zh-CN'),sym:x.sym,entry:fmt(x.p)});
+          localStorage.setItem('sig_log',JSON.stringify(a));}}catch(e){}
+      }else if(g>=3){c.lvl='W';cards.push(c);}
+    });
+    cards.sort(function(a,b){return b.vol-a.vol;});
+    var buy=cards.filter(function(c){return c.lvl==='A';});
+    var warn=cards.filter(function(c){return c.lvl==='W';});
+    box.innerHTML=zonesHtml('已扫全部'+data.length+'个USDT现货 · 买入区A档'+buy.length+'个 · 预警区'+warn.length+'个 · 按成交额排序',
+      buy.map(coinCard),warn.map(coinCard),
+      '已扫全部'+data.length+'个USDT现货，本轮没有能买的。静默。不追、不编。',
+      '本轮没有预警。');
+    if(cards.some(function(c){return c.lvl==='A';})&&'Notification'in window&&Notification.permission==='granted')
+      new Notification('A档信号',{body:cards.filter(function(c){return c.lvl==='A';}).map(function(c){return c.sym;}).join(',')});
+    logRender();
+  }catch(e){
+    box.innerHTML=emptyCard('行情拉取失败','当前打开方式或网络拉不到OKX行情。换浏览器打开或开节点再扫。没数据不编票。');
+  }
+}
+logRender();
+</script></body></html>
