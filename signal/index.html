@@ -34,6 +34,9 @@ h2{font-size:19px;margin:18px 0 6px}
 .zoneWarn{border-color:var(--warn);background:rgba(255,184,0,.05)}
 .zoneTitle{font-size:21px;font-weight:900;margin:2px 0 4px}
 .zoneSub{color:var(--mut);font-size:13px;margin-bottom:8px}
+.sig{border:1px solid var(--up);background:rgba(255,77,94,.07);border-radius:14px;padding:12px;margin-top:12px;font-size:15px;line-height:1.9}
+.sig b{color:#fff}.sig .k{color:var(--mut);display:inline-block;min-width:76px}
+.cn{color:var(--warn);font-weight:800}
 </style></head><body>
 <div id="lock"><div class="box"><h1>🔒 币股信号</h1><p class="sub">输入密码打开</p>
 <input id="pw" type="password" inputmode="numeric" placeholder="密码" autocomplete="current-password">
@@ -156,9 +159,38 @@ function zonesHtml(summary,buyCards,warnCards,buyEmpty,warnEmpty){
     +'<div class="zoneSub">过3–4关，等回踩守住、15分钟收盘确认，升级A档再进买入区。</div>'
     +(warnCards.length?warnCards.join(''):emptyCard('预警区暂无',warnEmpty))+'</section>';
 }
+
+function aSignal(c,unit){
+  var rr1=(c.tp1-c.p)/(c.p-c.stop),rr2=(c.tp2-c.p)/(c.p-c.stop);
+  var posVal=5/((c.p-c.stop)/c.p);
+  var rebut=c.ch>6?'涨幅已大，追高容易被套，等回踩不破再进'
+    :(c.pos&&c.pos>.85?'接近日内高点，冲高回落风险大'
+    :(c.vr&&c.vr<2?'量比不够大，可能是假突破'
+    :'大盘一跌它先跌，止损必须勾'));
+  var exp=new Date(Date.now()+30*60000);
+  var expT=exp.toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit'});
+  function row(k,v){return '<div><span class="k">'+k+'</span><b>'+v+'</b></div>';}
+  return '<div class="sig">'
+   +row('方向','做多')
+   +row('入场',fmt(c.p))
+   +row('止损','<span class="dn">'+fmt(c.stop)+'</span>')
+   +row('止盈1','<span class="up">'+fmt(c.tp1)+'</span> 先平一半')
+   +row('盈亏比','1 : '+rr1.toFixed(2)+'（止盈2 1 : '+rr2.toFixed(2)+'）')
+   +row('止盈2','<span class="up">'+fmt(c.tp2)+'</span>')
+   +row('仓位','最多亏5U · 约'+posVal.toFixed(0)+unit)
+   +row('理由',c.why.join('、'))
+   +row('最强反驳',rebut)
+   +row('有效期','到'+expT+'，过期不追')
+   +row('取消不追','跌破入场取消 · 涨超入场0.5%不追')
+   +row('核对现价','下单前核对，差&gt;0.1%别挂')
+   +row('勾止损','开仓同时勾止损')
+   +'</div>';
+}
+
 function stockCard(c,cfg){
   return '<div class="card"><span class="tag '+(c.lvl==='A'?'a':'w')+'">'
-  +(c.lvl==='A'?'🚨 A档 能买':'⚠️ 预警 别追')+'</span><span class="sym">'+c.name+' '+c.code+'</span>'
+  +(c.lvl==='A'?'🚨 A档 能买':'⚠️ 预警 别追')+'</span><span class="sym">'+c.name+(c.cn?' <span class="cn">'+c.cn+'</span>':'')+' '+c.code+'</span>'
+  +(c.lvl==='A'?aSignal(c,cfg.unit):'')
   +'<div class="price">'+fmt(c.p)+' <span class="chg '+(c.ch>=0?'up':'dn')+'">'
   +(c.ch>=0?'+':'')+c.ch.toFixed(2)+'%</span></div>'
   +'<div class="grid2">'
@@ -175,6 +207,7 @@ function stockCard(c,cfg){
 function coinCard(c){
   return '<div class="card"><span class="tag '+(c.lvl==='A'?'a':'w')+'">'
   +(c.lvl==='A'?'🚨 A档 能买 做多':'⚠️ 预警 别追')+'</span><span class="sym">'+c.sym+'</span>'
+  +(c.lvl==='A'?aSignal(c,'U'):'')
   +'<div class="price">'+fmt(c.p)+' <span class="chg '+(c.ch>=0?'up':'dn')+'">'
   +(c.ch>=0?'+':'')+c.ch.toFixed(2)+'%</span></div>'
   +'<div class="grid2">'
@@ -219,7 +252,7 @@ async function tvScan(cfg,body){
   throw last;
 }
 async function fetchAllStocks(cfg){
-  var cols=['name','description','close','change','volume','Value.Traded','high','low','relative_volume_10d_calc'];
+  var cols=['name','description','close','change','volume','Value.Traded','high','low','relative_volume_10d_calc','sector'];
   var all=await tvScan(cfg,{columns:['name'],range:[0,1],
     filter:[{left:'type',operation:'equal',right:'stock'}]});
   var j=await tvScan(cfg,{columns:cols,range:[0,800],
@@ -253,13 +286,48 @@ function cnNames(cards){
     document.head.appendChild(sc);
   });
 }
+
+var KR_CN={'005930':'三星电子','000660':'SK海力士','005935':'三星电子优先股','035420':'NAVER','035720':'Kakao','005380':'现代汽车','000270':'起亚','068270':'赛尔群','207940':'三星生物','373220':'LG新能源','006400':'三星SDI','051910':'LG化学','003670':'POSCO未来材料','005490':'浦项制铁','105560':'KB金融','055550':'新韩金融','086790':'韩亚金融','316140':'友利金融','032830':'三星生命','000810':'三星火灾','012330':'现代摩比斯','028260':'三星物产','034730':'SK','003550':'LG','066570':'LG电子','009150':'三星电机','010130':'高丽锌业','011200':'HMM海运','042660':'韩华海洋','009540':'韩国造船海洋','010140':'三星重工','047810':'韩国航空宇宙','012450':'韩华航空航天','064350':'现代Rotem','000720':'现代建设','006360':'GS建设','028050':'三星E&A','096770':'SK创新','010950':'S-Oil','034020':'斗山能源','241560':'斗山机器人','329180':'现代重工','267260':'HD现代电气','042700':'韩美半导体','058470':'利诺工业','277810':'Rainbow机器人','068760':'Celltrion制药','196170':'Alteogen','128940':'韩美药品','000100':'柳韩洋行','326030':'SK生物制药','302440':'SK生物科学','091990':'Celltrion医疗','028300':'HLB','214150':'Classys','145020':'Hugel','086520':'EcoPro','247540':'EcoPro BM','066970':'L&F','003490':'大韩航空','020560':'韩进航空','180640':'韩进KAL','004990':'乐天控股','023530':'乐天购物','069960':'现代百货','139480':'易买得','004170':'新世界','097950':'CJ第一制糖','271560':'Orion好丽友','004370':'农心','000080':'海太制果','282330':'BGF零售','007070':'GS零售','051900':'LG生活健康','090430':'爱茉莉太平洋','002790':'爱敬产业','161890':'韩国科玛','192820':'Cosmax','214450':'PharmaResearch','000150':'斗山','001040':'CJ','078930':'GS','011780':'锦湖石油化学','011170':'乐天化学','009830':'韩华化学','298020':'晓星化学','006650':'大韩油化','004020':'现代制铁','002020':'科隆','120110':'科隆工业','000880':'韩华','267250':'HD现代','010620':'现代尾浦造船','100090':'SK海洋工厂','052690':'韩电技术','015760':'韩国电力','036460':'韩国天然气','017670':'SK电讯','030200':'KT','032640':'LG U+','018260':'三星SDS','009970':'韩华系统','307950':'现代AutoEver','022100':'POSCO DX','232680':'美光半导体韩','399720':'SK海力士半导体'};
+var SECTOR_CN={'Technology Services':'科技服务','Electronic Technology':'电子科技','Finance':'金融','Health Technology':'医疗科技','Health Services':'医疗服务','Consumer Durables':'耐用消费','Consumer Non-Durables':'日常消费','Consumer Services':'消费服务','Retail Trade':'零售','Energy Minerals':'能源','Non-Energy Minerals':'矿业材料','Process Industries':'加工工业','Producer Manufacturing':'制造','Industrial Services':'工业服务','Transportation':'交通运输','Utilities':'公用事业','Communications':'通信','Distribution Services':'分销服务','Miscellaneous':'综合'};
+function sectorCn(c){return SECTOR_CN[c.sector]||'';}
+function usCnNames(cards){
+  // 美股保留英文名，腾讯行情查中文名加在后面；分批查显示的卡
+  var list=cards.slice(0,200);
+  function batch(arr){
+    return new Promise(function(resolve){
+      if(!arr.length)return resolve();
+      var done=false;
+      function finish(){if(done)return;done=true;
+        arr.forEach(function(c){try{var v=window['v_us'+c.code];
+          if(v){var f=v.split('~');if(f[1]&&/[一-龥]/.test(f[1]))c.cn='（'+f[1]+'）';}}catch(e){}});
+        resolve();}
+      var sc=document.createElement('script');sc.charset='gbk';
+      sc.src='https://qt.gtimg.cn/q='+arr.map(function(c){return 'us'+c.code;}).join(',');
+      sc.onload=finish;sc.onerror=finish;setTimeout(finish,6000);
+      document.head.appendChild(sc);
+    });
+  }
+  var chain=Promise.resolve();
+  for(var i=0;i<list.length;i+=60){(function(a){chain=chain.then(function(){return batch(a);});})(list.slice(i,i+60));}
+  return chain.then(function(){cards.forEach(function(c){if(!c.cn&&sectorCn(c))c.cn='（'+sectorCn(c)+'）';});});
+}
+function krCnNames(cards){
+  // 韩股保留原名，后面加中文：词典有中文名用中文名，没有用行业中文
+  cards.forEach(function(c){
+    var n=KR_CN[c.code];
+    if(n)c.cn='（'+n+'）';
+    else if(sectorCn(c))c.cn='（'+sectorCn(c)+'）';
+  });
+  return Promise.resolve();
+}
+
 async function scanStock(){
   var cfg=STOCK[market],box=document.getElementById('signals');
   box.innerHTML=emptyCard('扫描中','拉TradingView公开行情，扫'+cfg.name+'全部股票…');
   try{
     var res=await fetchAllStocks(cfg);
     var data=res.rows.map(function(x){var d=x.d;return{code:d[0],name:d[1]||d[0],p:+d[2],ch:+d[3],
-      vol:+d[5]||0,hi:+d[6],lo:+d[7],vr:+d[8]||0};})
+      vol:+d[5]||0,hi:+d[6],lo:+d[7],vr:+d[8]||0,sector:d[9]||''};})
       .filter(function(x){return x.p>0&&x.vol>0&&isFinite(x.ch);})
       .sort(function(a,b){return b.vol-a.vol;});
     if(!data.length)throw new Error('nodata');
@@ -276,13 +344,15 @@ async function scanStock(){
       if(x.ch>=cfg.chMin&&x.ch<cfg.chMax){g++;why.push(market==='cn'?'还没涨停有前兆':'趋势共振');}
       if(pos<.88){g++;why.push('盈亏比可算');}
       if(g<3)return;
-      cards.push({lvl:g>=5?'A':'W',code:x.code,name:x.name,p:x.p,ch:x.ch,vol:x.vol,why:why,
+      cards.push({lvl:g>=5?'A':'W',code:x.code,name:x.name,sector:x.sector,p:x.p,ch:x.ch,vol:x.vol,why:why,pos:pos,vr:x.vr,
         stop:x.p*.97,tp1:x.p*1.05,tp2:x.p*1.085});
     });
     cards.sort(function(a,b){return b.vol-a.vol;});
     var buy=cards.filter(function(c){return c.lvl==='A';});
     var warn=cards.filter(function(c){return c.lvl==='W';});
     if(market==='cn')await cnNames(cards);
+    else if(market==='us')await usCnNames(cards);
+    else if(market==='kr')await krCnNames(cards);
     box.innerHTML=zonesHtml('已扫'+cfg.name+'全部'+res.total+'只 · 买入区A档'+buy.length+'只 · 预警区'+warn.length+'只 · 按成交额排序',
       buy.slice(0,100).map(function(c){return stockCard(c,cfg);}),
       warn.slice(0,100).map(function(c){return stockCard(c,cfg);}),
@@ -326,7 +396,7 @@ async function scan(){
       if(x.ch>1&&x.ch<9){g++;why.push('趋势共振');}
       if(pos<.88){g++;why.push('盈亏比可算');}
       if(x.ch<=0)return;
-      var c={sym:x.sym,p:x.p,ch:x.ch,vol:x.vol,why:why,
+      var c={sym:x.sym,p:x.p,ch:x.ch,vol:x.vol,why:why,pos:pos,
         stop:x.p*.97,tp1:x.p*1.05,tp2:x.p*1.085};
       if(g>=5){c.lvl='A';cards.push(c);
         try{var a=JSON.parse(localStorage.getItem('sig_log')||'[]');
