@@ -30,3 +30,5 @@
 ## 2026-12-27 安卓 1.4（versionCode 5）
 - 修 listInstalledApps 后台线程读 WebView.getUrl() 永远返回空列表：主线程记录 currentHost，桥只读该变量；单个 App 读取失败跳过，系统应用不带图标、图标 64px。
 - UA HooTransferAndroid/1.4。CI debug 签名每版不同，装新版须先卸载旧版。
+
+<!-- build-5 重触发：build-4 iOS 排队取消、发布跳过，安卓 1.4 已打包成功待发布 -->
