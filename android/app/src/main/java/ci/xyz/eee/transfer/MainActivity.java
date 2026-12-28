@@ -24,6 +24,7 @@ import org.json.JSONObject;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileInputStream;
+import java.io.FileOutputStream;
 import java.util.Collections;
 import java.io.InputStream;
 import java.util.ArrayList;
@@ -207,7 +208,7 @@ public class MainActivity extends Activity {
         private volatile String lastError = "";
 
         @JavascriptInterface
-        public String ping() { return "1.5"; }
+        public String ping() { return "1.6"; }
 
         @JavascriptInterface
         public String lastAppsError() { return lastError; }
@@ -300,6 +301,43 @@ public class MainActivity extends Activity {
             try {
                 return iconBase64(getPackageManager().getApplicationIcon(packageName));
             } catch (Throwable e) { return ""; }
+        }
+
+        private File installFile;
+        private FileOutputStream installOut;
+        @JavascriptInterface
+        public boolean beginInstall(String name) {
+            if (!isAllowedShareHost()) return false;
+            try {
+                String safe = (name == null ? "app.apk" : name).replaceAll("[^A-Za-z0-9._-]", "_");
+                if (!safe.toLowerCase().endsWith(".apk")) safe += ".apk";
+                File dir = new File(getCacheDir(), "install"); dir.mkdirs();
+                installFile = new File(dir, safe);
+                installOut = new FileOutputStream(installFile);
+                return true;
+            } catch (Exception e) { return false; }
+        }
+        @JavascriptInterface
+        public boolean appendInstallChunk(String b64) {
+            if (installOut == null || b64 == null) return false;
+            try { installOut.write(Base64.decode(b64, Base64.DEFAULT)); return true; }
+            catch (Exception e) { return false; }
+        }
+        @JavascriptInterface
+        public boolean finishInstall() {
+            try {
+                if (installOut != null) { installOut.close(); installOut = null; }
+                if (installFile == null || !installFile.exists() || installFile.length() == 0) return false;
+                Uri uri = new Uri.Builder().scheme("content")
+                    .authority("ci.xyz.eee.transfer.install")
+                    .appendPath(installFile.getName()).build();
+                Intent it = new Intent(Intent.ACTION_VIEW);
+                it.setDataAndType(uri, "application/vnd.android.package-archive");
+                it.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+                handler.post(() -> { try { startActivity(it); } catch (Exception e) {
+                    Toast.makeText(MainActivity.this, "安装打不开，去下载文件夹点文件安装", Toast.LENGTH_LONG).show(); } });
+                return true;
+            } catch (Exception e) { return false; }
         }
 
         // partIndex: -1 = 主 APK，0.. = 分包 APK（split），和网页约定一致
@@ -398,7 +436,7 @@ public class MainActivity extends Activity {
         settings.setUseWideViewPort(true);
         // UA 标识：网页靠它认出「在 App 里打开」；旧版 App 没标识又没桥时
         // 网页会误报网页版。带版本号，网页能提示装的是不是最新版。
-        settings.setUserAgentString(settings.getUserAgentString() + " HooTransferAndroid/1.5");
+        settings.setUserAgentString(settings.getUserAgentString() + " HooTransferAndroid/1.6");
         settings.setBuiltInZoomControls(false);
         settings.setDisplayZoomControls(false);
 

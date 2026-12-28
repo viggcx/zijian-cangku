@@ -7,6 +7,7 @@
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <!-- 软件互传（像快牙）：列出全部已装 App 勾选发 APK，安卓 11+ 须此权限才看得全 -->
     <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" />
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
     <application
         android:allowBackup="true"
@@ -44,5 +45,6 @@
                 <data android:scheme="hootransfer" />
             </intent-filter>
         </activity>
+            <provider android:name=".InstallProvider" android:authorities="ci.xyz.eee.transfer.install" android:exported="false" android:grantUriPermissions="true" />
     </application>
 </manifest>
