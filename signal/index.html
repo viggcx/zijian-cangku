@@ -37,6 +37,7 @@ h2{font-size:19px;margin:18px 0 6px}
 .sig{border:1px solid var(--up);background:rgba(255,77,94,.07);border-radius:14px;padding:12px;margin-top:12px;font-size:15px;line-height:1.9}
 .sig b{color:#fff}.sig .k{color:var(--mut);display:inline-block;min-width:76px}
 .cn{color:var(--warn);font-weight:800}
+.tools{margin:16px 0}.tool{border:1px solid var(--line);border-radius:14px;padding:12px;margin:8px 0;background:#10161f}.tool b{font-size:16px}.tool a{color:var(--accent)}.tool input{padding:10px;font-size:15px;letter-spacing:0;text-align:left;margin:8px 0}.tool button{background:var(--accent);color:#04231c;border:0;border-radius:10px;padding:11px 14px;font-weight:900;cursor:pointer}.debate{margin-top:10px;border-top:1px dashed var(--line);padding-top:8px;font-size:13px;line-height:1.7;color:var(--mut)}
 </style></head><body>
 <div id="lock"><div class="box"><h1>🔒 币股信号</h1><p class="sub">输入密码打开</p>
 <input id="pw" type="password" inputmode="numeric" placeholder="密码" autocomplete="current-password">
@@ -60,6 +61,18 @@ h2{font-size:19px;margin:18px 0 6px}
 </div>
 <button class="scan" id="scanBtn" onclick="scan()">立即扫一轮</button>
 <div id="signals"></div>
+
+<div class="tools" id="toolsPanel">
+<h2>7工具融合 · 都用上</h2>
+<div class="sub">真实接通的标来源时间；Python库静态网页跑不了的做面板/计算，标注需本地运行，不编数据。</div>
+<div class="tool"><b>1 Horizon 财经情报</b><div id="horizonBox" class="why">点按钮拉真实恐慌贪婪指数（alternative.me）。Horizon本体需本地运行+API Key，本页不填密钥。</div><button onclick="horizon()">拉情报</button> <a href="https://github.com/Thysrael/Horizon" target="_blank" rel="noopener">Horizon仓库</a></div>
+<div class="tool"><b>2 AKShare A股数据</b><div class="why">A股行情本页已真实接 TradingView公开行情+腾讯中文名（扫A股看来源时间）。AKShare本体是Python库，需本地运行；字段：代码/名称/现价/涨幅/成交额/量比/行业。</div><a href="https://github.com/akfamily/akshare" target="_blank" rel="noopener">AKShare仓库</a> · <button onclick="setMarket('cn')">扫A股</button></div>
+<div class="tool"><b>3 EdgarTools 美股财报</b><div class="why">美股行情本页已真实接 TradingView。财报走SEC EDGAR官方入口（EdgarTools本体Python需本地运行+联系邮箱标识）。输入代码打开官方财报：</div><input id="edgarSym" placeholder="如 NVDA"><button onclick="edgar()">打开SEC财报</button></div>
+<div class="tool"><b>4 Backtesting.py 回测</b><div class="why">本体Python需本地运行。本页可算期望值：胜率% / 平均赚% / 平均亏%（正数）</div><input id="btIn" placeholder="如 55,5,3"><button onclick="backtest()">算回测期望</button><div id="btOut" class="why"></div></div>
+<div class="tool"><b>5 QuantStats 风险绩效</b><div class="why">本体Python需本地运行。本页算夏普/最大回撤/胜率：输入每笔收益%逗号分隔，如 5,-3,8,-2</div><input id="qsIn" placeholder="5,-3,8,-2"><button onclick="quant()">算夏普回撤</button><div id="qsOut" class="why">暂无已平仓样本时不编胜率。</div></div>
+<div class="tool"><b>6 Freqtrade 加密模拟</b><div class="why">dry-run only，只模拟不下真单。本页币A档=模拟信号状态：入场/止损/止盈1/2/最多亏5U。Freqtrade本体需本地运行，不填交易所密钥。</div><button onclick="setMarket('coin')">看币模拟信号</button></div>
+<div class="tool"><b>7 TradingAgents 多角色辩论</b><div class="why">本体需大模型API，本页不填密钥。每张卡下方已加多空辩论评分：趋势/量价/风险/风控四角色，按本轮真实行情字段打分，不是AI编造。</div></div>
+</div>
 </div>
 
 <!-- 方法页（隐藏，底部小字入口） -->
@@ -89,6 +102,7 @@ h2{font-size:19px;margin:18px 0 6px}
 <li>过期不追；下单前核对现价，差&gt;0.1%别挂；开仓同时勾止损</li>
 <li>重要数据公布前不做；算滑点和手续费</li></ul>
 <hr style="border:0;border-top:1px solid var(--line);margin:14px 0">
+<b>7工具融合</b><ul><li>Horizon情报：恐慌贪婪真实拉取，本体本地+Key</li><li>AKShare：A股TradingView+腾讯名真实，库本地</li><li>EdgarTools：SEC官方财报入口，库本地</li><li>Backtesting.py：期望值计算，库本地回测</li><li>QuantStats：夏普/回撤/胜率计算，库本地报告</li><li>Freqtrade：dry-run模拟信号，不下真单不填密钥</li><li>TradingAgents：卡内四角色多空评分，本体需API</li></ul><hr style="border:0;border-top:1px solid var(--line);margin:14px 0">
 <b>老大一次性说清 · 全文要求</b>
 <ul>
 <li><b>币</b>：9点到23点，每30分钟扫一轮所有币；有合格票或早期异动第一时间发，没有静默。</li>
@@ -213,6 +227,12 @@ function aSignal(c,unit,cfg){
    +'</div>';
 }
 
+
+function debate(c){
+ var trend=c.ch>3?2:c.ch>0?1:-1, vol=(c.vol>5e7||c.vr>1.5)?2:0, risk=(c.pos&&c.pos>.88)?-2:(c.ch>7?-1:1);
+ var total=trend+vol+risk;
+ return '<div class="debate">TradingAgents辩论：趋势派'+(trend>0?'看多':'谨慎')+' · 量价派'+(vol?'放量支持':'量不够')+' · 风险派'+(risk<0?'反对追高':'风险可控')+' · 风控派止损'+fmt(c.stop)+'最多亏封顶<br>综合分 '+total+'/5 · '+(total>=3?'多方占优':total>=1?'中性等确认':'空方占优别追')+' · Freqtrade状态：dry-run模拟，未下单</div>';
+}
 function stockCard(c,cfg){
   return '<div class="card"><span class="tag '+(c.lvl==='A'?'a':'w')+'">'
   +(c.lvl==='A'?'🚨 A档 能买':'⚠️ 预警 别追')+'</span><span class="sym">'+c.name+(c.cn?' <span class="cn">'+c.cn+'</span>':'')+' '+c.code+'</span>'
@@ -228,7 +248,7 @@ function stockCard(c,cfg){
   +'<div class="cell"><span>成交额</span><b>'+(c.vol/1e8).toFixed(1)+'亿'+cfg.unit+'</b></div>'
   +'</div><p class="why">理由：'+c.why.join('、')+'。'
   +(c.lvl==='A'?'过期不追，下单前核对现价，设止损提醒。':'等回踩守住、15分钟收盘确认再升级。')
-  +'</p></div>';
+  +'</p>'+debate(c)+'</div>';
 }
 function coinCard(c){
   return '<div class="card"><span class="tag '+(c.lvl==='A'?'a':'w')+'">'
@@ -245,7 +265,7 @@ function coinCard(c){
   +'<div class="cell"><span>成交额24h</span><b>'+(c.vol/1e6).toFixed(0)+'M U</b></div>'
   +'</div><p class="why">理由：'+c.why.join('、')+'。'
   +(c.lvl==='A'?'最多亏5U，过期不追，下单前核对现价，勾止损。':'等回踩守住、15分钟收盘确认再升级。')
-  +'</p></div>';
+  +'</p>'+debate(c)+'</div>';
 }
 var STOCK={
  us:{name:'美股',tv:'america',amt:5e7,unit:'美元',time:'21:30–04:00',chMin:1,chMax:9,sell:'到价卖 / 次日',maxLoss:23,lot:1},
@@ -446,5 +466,23 @@ async function scan(){
     box.innerHTML=emptyCard('行情拉取失败','当前打开方式或网络拉不到OKX行情。换浏览器打开或开节点再扫。没数据不编票。');
   }
 }
+
+async function horizon(){var b=document.getElementById('horizonBox');b.textContent='拉取中…';
+ try{var r=await fetch('https://api.alternative.me/fng/?limit=1');var j=await r.json();var d=j.data[0];
+ b.innerHTML='恐慌贪婪 <b>'+d.value+' '+d.value_classification+'</b> · 来源 alternative.me · '+new Date(+d.timestamp*1000).toLocaleString('zh-CN')+'<br>Horizon本体需本地运行+API Key，本页不填密钥。';}
+ catch(e){b.textContent='情报拉取失败，不编数据。Horizon本体需本地运行。';}}
+function edgar(){var v=document.getElementById('edgarSym').value.trim().toUpperCase();if(!v){alert('先填美股代码，如NVDA');return;}
+ window.open('https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&ticker='+encodeURIComponent(v)+'&type=10-K&dateb=&owner=include&count=10','_blank');}
+function backtest(){var a=document.getElementById('btIn').value.split(',').map(Number);
+ if(a.length<3||a.some(isNaN)){document.getElementById('btOut').textContent='格式：胜率%,平均赚%,平均亏% 如55,5,3';return;}
+ var exp=a[0]/100*a[1]-(1-a[0]/100)*a[2];
+ document.getElementById('btOut').innerHTML='每笔期望 <b class="'+(exp>=0?'up':'dn')+'">'+exp.toFixed(2)+'%</b> · 100笔模拟约'+(Math.pow(1+exp/100,100)*100-100).toFixed(1)+'%（未扣滑点手续费）· Backtesting.py本体本地跑完整回测';}
+function quant(){var a=document.getElementById('qsIn').value.split(',').map(Number).filter(function(x){return isFinite(x);});
+ if(a.length<2){document.getElementById('qsOut').textContent='至少填2笔收益，如5,-3,8,-2';return;}
+ var mean=a.reduce(function(x,y){return x+y;},0)/a.length;
+ var sd=Math.sqrt(a.reduce(function(x,y){return x+(y-mean)*(y-mean);},0)/a.length)||0.0001;
+ var eq=100,peak=100,mdd=0;a.forEach(function(x){eq*=1+x/100;peak=Math.max(peak,eq);mdd=Math.min(mdd,(eq/peak-1)*100);});
+ var win=a.filter(function(x){return x>0;}).length;
+ document.getElementById('qsOut').innerHTML='胜率 <b>'+Math.round(win/a.length*100)+'%</b>（'+win+'/'+a.length+'）· 夏普(每笔) <b>'+(mean/sd).toFixed(2)+'</b> · 最大回撤 <b class="dn">'+mdd.toFixed(2)+'%</b> · 累计 <b class="'+(eq>=100?'up':'dn')+'">'+(eq-100).toFixed(2)+'%</b> · QuantStats本体本地出完整报告';}
 logRender();
 </script></body></html>
