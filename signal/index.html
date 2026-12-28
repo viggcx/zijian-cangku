@@ -177,9 +177,18 @@ function zonesHtml(summary,buyCards,warnCards,buyEmpty,warnEmpty){
     +(warnCards.length?warnCards.join(''):emptyCard('预警区暂无',warnEmpty))+'</section>';
 }
 
-function aSignal(c,unit){
+function aSignal(c,unit,cfg){
   var rr1=(c.tp1-c.p)/(c.p-c.stop),rr2=(c.tp2-c.p)/(c.p-c.stop);
   var posVal=5/((c.p-c.stop)/c.p);
+  var stockPos='';
+  if(cfg){
+    var maxLoss=cfg.maxLoss, risk=c.p-c.stop;
+    var shares=Math.floor(maxLoss/risk);
+    if(cfg.lot) shares=Math.floor(shares/cfg.lot)*cfg.lot;
+    if(shares< (cfg.lot||1)) shares=cfg.lot||1;
+    var amt=shares*c.p, loss=shares*risk;
+    stockPos='买'+shares+'股'+(cfg.lot>1?'（'+(shares/cfg.lot)+'手）':'')+' · 约'+amt.toFixed(0)+unit+' · 最多亏'+loss.toFixed(0)+unit+(loss>maxLoss?'（超'+maxLoss+unit+'慎买）':'');
+  }
   var rebut=c.ch>6?'涨幅已大，追高容易被套，等回踩不破再进'
     :(c.pos&&c.pos>.85?'接近日内高点，冲高回落风险大'
     :(c.vr&&c.vr<2?'量比不够大，可能是假突破'
@@ -188,26 +197,26 @@ function aSignal(c,unit){
   var expT=exp.toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit'});
   function row(k,v){return '<div><span class="k">'+k+'</span><b>'+v+'</b></div>';}
   return '<div class="sig">'
-   +row('方向','做多')
+   +row(cfg?'方向':'方向',cfg?'买入':'做多')
    +row('入场',fmt(c.p))
    +row('止损','<span class="dn">'+fmt(c.stop)+'</span>')
    +row('止盈1','<span class="up">'+fmt(c.tp1)+'</span> 先平一半')
    +row('盈亏比','1 : '+rr1.toFixed(2)+'（止盈2 1 : '+rr2.toFixed(2)+'）')
    +row('止盈2','<span class="up">'+fmt(c.tp2)+'</span>')
-   +row('仓位','最多亏5U · 约'+posVal.toFixed(0)+unit)
+   +row('仓位',cfg?stockPos:'最多亏5U · 约'+posVal.toFixed(0)+unit)
    +row('理由',c.why.join('、'))
    +row('最强反驳',rebut)
    +row('有效期','到'+expT+'，过期不追')
    +row('取消不追','跌破入场取消 · 涨超入场0.5%不追')
    +row('核对现价','下单前核对，差&gt;0.1%别挂')
-   +row('勾止损','开仓同时勾止损')
+   +row(cfg?'止损提醒':'勾止损',cfg?'设止损提醒，跌到止损价卖':'开仓同时勾止损')
    +'</div>';
 }
 
 function stockCard(c,cfg){
   return '<div class="card"><span class="tag '+(c.lvl==='A'?'a':'w')+'">'
   +(c.lvl==='A'?'🚨 A档 能买':'⚠️ 预警 别追')+'</span><span class="sym">'+c.name+(c.cn?' <span class="cn">'+c.cn+'</span>':'')+' '+c.code+'</span>'
-  +(c.lvl==='A'?aSignal(c,cfg.unit):'')
+  +(c.lvl==='A'?aSignal(c,cfg.unit,cfg):'')
   +'<div class="price">'+fmt(c.p)+' <span class="chg '+(c.ch>=0?'up':'dn')+'">'
   +(c.ch>=0?'+':'')+c.ch.toFixed(2)+'%</span></div>'
   +'<div class="grid2">'
@@ -218,7 +227,7 @@ function stockCard(c,cfg){
   +'<div class="cell"><span>卖出时间</span><b>'+cfg.sell+'</b></div>'
   +'<div class="cell"><span>成交额</span><b>'+(c.vol/1e8).toFixed(1)+'亿'+cfg.unit+'</b></div>'
   +'</div><p class="why">理由：'+c.why.join('、')+'。'
-  +(c.lvl==='A'?'最多亏5U，过期不追，下单前核对现价，勾止损。':'等回踩守住、15分钟收盘确认再升级。')
+  +(c.lvl==='A'?'过期不追，下单前核对现价，设止损提醒。':'等回踩守住、15分钟收盘确认再升级。')
   +'</p></div>';
 }
 function coinCard(c){
@@ -239,9 +248,9 @@ function coinCard(c){
   +'</p></div>';
 }
 var STOCK={
- us:{name:'美股',tv:'america',amt:5e7,unit:'美元',time:'21:30–04:00',chMin:1,chMax:9,sell:'到价卖 / 次日'},
- cn:{name:'A股',tv:'china',amt:3e8,unit:'元',time:'9:30–15:00',chMin:3,chMax:9.8,sell:'次日走 / 到价卖'},
- kr:{name:'韩股',tv:'korea',amt:3e10,unit:'韩元',time:'8:00–14:30',chMin:1,chMax:9,sell:'到价卖 / 次日'}
+ us:{name:'美股',tv:'america',amt:5e7,unit:'美元',time:'21:30–04:00',chMin:1,chMax:9,sell:'到价卖 / 次日',maxLoss:23,lot:1},
+ cn:{name:'A股',tv:'china',amt:3e8,unit:'元',time:'9:30–15:00',chMin:3,chMax:9.8,sell:'次日走 / 到价卖',maxLoss:167,lot:100},
+ kr:{name:'韩股',tv:'korea',amt:3e10,unit:'韩元',time:'8:00–14:30',chMin:1,chMax:9,sell:'到价卖 / 次日',maxLoss:32000,lot:1}
 };
 function render(){
   var box=document.getElementById('signals');
