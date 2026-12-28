@@ -208,7 +208,7 @@ public class MainActivity extends Activity {
         private volatile String lastError = "";
 
         @JavascriptInterface
-        public String ping() { return "1.8"; }
+        public String ping() { return "1.9"; }
 
         @JavascriptInterface
         public String lastAppsError() { return lastError; }
@@ -436,7 +436,7 @@ public class MainActivity extends Activity {
         settings.setUseWideViewPort(true);
         // UA 标识：网页靠它认出「在 App 里打开」；旧版 App 没标识又没桥时
         // 网页会误报网页版。带版本号，网页能提示装的是不是最新版。
-        settings.setUserAgentString(settings.getUserAgentString() + " HooTransferAndroid/1.8");
+        settings.setUserAgentString(settings.getUserAgentString() + " HooTransferAndroid/1.9");
         settings.setBuiltInZoomControls(false);
         settings.setDisplayZoomControls(false);
 
