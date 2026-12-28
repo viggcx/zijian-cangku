@@ -190,7 +190,7 @@ public class MainActivity extends Activity {
 
         private String iconBase64(Drawable icon) {
             try {
-                int size = 64;
+                int size = 48;
                 Bitmap bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
                 Canvas canvas = new Canvas(bmp);
                 icon.setBounds(0, 0, size, size);
@@ -204,50 +204,58 @@ public class MainActivity extends Activity {
             }
         }
 
+        private volatile String lastError = "";
+
         @JavascriptInterface
-        public String listInstalledApps() {
-            if (!isAllowedShareHost()) return "[]";
+        public String ping() { return "1.5"; }
+
+        @JavascriptInterface
+        public String lastAppsError() { return lastError; }
+
+        // 1.5 彻底修卡“正在读取”：旧版一次读几百个图标转 base64 + 逐个查版本，
+        // 老手机上桥调用长时间不返回，网页就一直转圈。新版名单先出：
+        // 一次 getInstalledPackages 拿全部（名字/版本/路径），不带图标，
+        // 图标由网页出列表后再逐个懒加载 getAppIcon。任何异常都记原因并返回空，
+        // 绝不无限挂住。
+        private String buildAppListJson() {
+            if (!isAllowedShareHost()) { lastError = "域名不对：" + currentHost; return "[]"; }
             try {
                 PackageManager pm = getPackageManager();
-                List<ApplicationInfo> apps = pm.getInstalledApplications(0);
+                List<PackageInfo> pkgs = pm.getInstalledPackages(0);
                 JSONArray arr = new JSONArray();
-                for (ApplicationInfo info : apps) {
+                for (PackageInfo pi : pkgs) {
                   try {
-                    File[] parts = appParts(info.packageName);
-                    if (parts.length == 0 || !parts[0].exists()) continue;
+                    ApplicationInfo info = pi.applicationInfo;
+                    if (info == null || info.sourceDir == null) continue;
+                    File base = new File(info.sourceDir);
+                    if (!base.exists()) continue;
                     JSONObject a = new JSONObject();
-                    CharSequence label = pm.getApplicationLabel(info);
+                    CharSequence label = info.loadLabel(pm);
                     a.put("label", label == null ? info.packageName : label.toString());
                     a.put("packageName", info.packageName);
-                    String version = "";
-                    try {
-                        PackageInfo pi = pm.getPackageInfo(info.packageName, 0);
-                        if (pi.versionName != null) version = pi.versionName;
-                    } catch (Exception ignored) {
-                    }
-                    a.put("versionName", version);
+                    a.put("versionName", pi.versionName == null ? "" : pi.versionName);
                     boolean system = (info.flags & ApplicationInfo.FLAG_SYSTEM) != 0
                             && (info.flags & ApplicationInfo.FLAG_UPDATED_SYSTEM_APP) == 0;
                     a.put("system", system);
                     JSONArray partArr = new JSONArray();
                     long total = 0;
-                    for (File f : parts) {
-                        JSONObject part = new JSONObject();
-                        part.put("name", f.getName());
-                        part.put("size", f.length());
-                        total += f.length();
-                        partArr.put(part);
+                    JSONObject bp = new JSONObject();
+                    bp.put("name", base.getName()); bp.put("size", base.length());
+                    total += base.length(); partArr.put(bp);
+                    if (info.splitSourceDirs != null) {
+                        for (String sp : info.splitSourceDirs) {
+                            File f = new File(sp);
+                            JSONObject part = new JSONObject();
+                            part.put("name", f.getName()); part.put("size", f.length());
+                            total += f.length(); partArr.put(part);
+                        }
                     }
                     a.put("parts", partArr);
                     a.put("size", total);
-                    // 系统应用不带图标：几百个图标 base64 会让整串 JSON 巨大、读取变慢
-                    a.put("icon", system ? "" : iconBase64(pm.getApplicationIcon(info)));
+                    a.put("icon", "");
                     arr.put(a);
-                  } catch (Exception ignored) {
-                    // 单个 App 读失败只跳过它，不能让整个列表变空
-                  }
+                  } catch (Throwable ignored) {}
                 }
-                // 用户装的排前面，系统应用排后面；同组按名字排
                 List<JSONObject> sorted = new ArrayList<>();
                 for (int i = 0; i < arr.length(); i++) sorted.add(arr.getJSONObject(i));
                 Collections.sort(sorted, (x, y) -> {
@@ -258,10 +266,40 @@ public class MainActivity extends Activity {
                 });
                 JSONArray out = new JSONArray();
                 for (JSONObject a : sorted) out.put(a);
+                lastError = "";
                 return out.toString();
-            } catch (Exception e) {
+            } catch (Throwable e) {
+                lastError = String.valueOf(e);
                 return "[]";
             }
+        }
+
+        @JavascriptInterface
+        public String listInstalledApps() { return buildAppListJson(); }
+
+        // 异步版：后台线程读，读完回调网页，网页不会被桥调用堵住，
+        // 超时兜底在网页侧（8秒没回调就显示原因+重试）。
+        @JavascriptInterface
+        public void listInstalledAppsAsync() {
+            new Thread(() -> {
+                String json = buildAppListJson();
+                String err = lastError;
+                handler.post(() -> {
+                    try {
+                        webView.evaluateJavascript(
+                            "window.__appsListDone&&window.__appsListDone("
+                            + JSONObject.quote(json) + "," + JSONObject.quote(err) + ")", null);
+                    } catch (Throwable ignored) {}
+                });
+            }).start();
+        }
+
+        @JavascriptInterface
+        public String getAppIcon(String packageName) {
+            if (!isAllowedShareHost() || packageName == null) return "";
+            try {
+                return iconBase64(getPackageManager().getApplicationIcon(packageName));
+            } catch (Throwable e) { return ""; }
         }
 
         // partIndex: -1 = 主 APK，0.. = 分包 APK（split），和网页约定一致
@@ -360,7 +398,7 @@ public class MainActivity extends Activity {
         settings.setUseWideViewPort(true);
         // UA 标识：网页靠它认出「在 App 里打开」；旧版 App 没标识又没桥时
         // 网页会误报网页版。带版本号，网页能提示装的是不是最新版。
-        settings.setUserAgentString(settings.getUserAgentString() + " HooTransferAndroid/1.4");
+        settings.setUserAgentString(settings.getUserAgentString() + " HooTransferAndroid/1.5");
         settings.setBuiltInZoomControls(false);
         settings.setDisplayZoomControls(false);
 
