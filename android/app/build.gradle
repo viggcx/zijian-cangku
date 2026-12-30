@@ -10,8 +10,22 @@ android {
         applicationId "ci.xyz.eee.transfer"
         minSdk 24
         targetSdk 35
-        versionCode 10
-        versionName "1.9"
+        versionCode 11
+        versionName "2.0"
+    }
+
+    // 2.0 起固定签名：keystore 由 CI 从 GitHub Secrets 解码后经环境变量传入，
+    // 私钥和密码绝不进仓库。本地没设环境变量时 release 不签名（CI 会先检查 Secrets）。
+    signingConfigs {
+        release {
+            if (System.getenv("ANDROID_KEYSTORE_FILE")) {
+                storeFile file(System.getenv("ANDROID_KEYSTORE_FILE"))
+                storePassword System.getenv("ANDROID_KEYSTORE_PASSWORD")
+                keyAlias System.getenv("ANDROID_KEY_ALIAS")
+                keyPassword System.getenv("ANDROID_KEY_PASSWORD")
+                storeType "PKCS12"
+            }
+        }
     }
 
     buildTypes {
@@ -20,6 +34,7 @@ android {
         }
         release {
             minifyEnabled false
+            signingConfig signingConfigs.release
         }
     }
 
