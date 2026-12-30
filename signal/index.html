@@ -236,7 +236,7 @@ function aSignal(c,unit,cfg){
 function debate(c){
  var trend=c.ch>3?2:c.ch>0?1:-1, vol=(c.vol>5e7||c.vr>1.5)?2:0, risk=(c.pos&&c.pos>.88)?-2:(c.ch>7?-1:1);
  var total=trend+vol+risk;
- return '';
+ return '<div class="debate">TradingAgents辩论：趋势派'+(trend>0?'看多':'谨慎')+' · 量价派'+(vol?'放量支持':'量不够')+' · 风险派'+(risk<0?'反对追高':'风险可控')+' · 风控派止损'+fmt(c.stop)+'最多亏封顶<br>综合分 '+total+'/5 · '+(total>=3?'多方占优':total>=1?'中性等确认':'空方占优别追')+' · Freqtrade状态：dry-run模拟，未下单</div>';
 }
 function stockCard(c,cfg){
   return '<div class="card"><span class="tag '+(c.lvl==='A'?'a':'w')+'">'
