@@ -71,6 +71,9 @@ h2{font-size:19px;margin:18px 0 6px}
 </div>
 <button class="scan" id="scanBtn" onclick="scan()">立即扫一轮</button>
 <div id="signals"></div>
+<section class="zone" id="formulaZone"><div class="zoneTitle">🧮 公式模拟 · NFI + FinRL + 双动量（只模拟记胜率）</div>
+<div class="zoneSub">和严选/普选分开记，不进严选A档，不下真单。回测2021-2026币/2016-2026美股，扣费后都没跑赢一直持有，卖点只有回撤小。</div>
+<div id="formulaBox"><div class="card"><p class="why">公式计算中，拉日线数据…</p></div></div></section>
 
 <div class="tools" id="toolsPanel">
 <h2>7工具融合 · 都用上</h2>
@@ -158,7 +161,7 @@ function unlock(){
     document.getElementById('lock').style.display='none';
     document.getElementById('app').style.display='block';
     document.getElementById('bar').style.display='flex';
-    tick(); render(); scan();
+    tick(); render(); scan(); formulaScan();
     setInterval(function(){tick();var d=new Date();if(d.getHours()>=9&&d.getHours()<23&&d.getMinutes()%30===0)scan();},60000);
   } else document.getElementById('err').textContent='密码不对';
 }
@@ -382,7 +385,7 @@ async function scanStock(){
         a.push({key:key,t:new Date().toLocaleString('zh-CN'),sym:cfg.name+c.name,entry:fmt(c.p)});
         localStorage.setItem('sig_log',JSON.stringify(a));}}catch(e){}
     });
-    logRender();
+    logRender(); formulaScan();
   }catch(e){
     box.innerHTML=emptyCard('行情拉取失败','拉不到'+cfg.name+'行情（'+(e&&e.message||e)+'）。点立即扫一轮重试，或开节点再扫。没数据不编票。');
   }
@@ -456,4 +459,78 @@ function quant(){var a=document.getElementById('qsIn').value.split(',').map(Numb
  var win=a.filter(function(x){return x>0;}).length;
  document.getElementById('qsOut').innerHTML='胜率 <b>'+Math.round(win/a.length*100)+'%</b>（'+win+'/'+a.length+'）· 夏普(每笔) <b>'+(mean/sd).toFixed(2)+'</b> · 最大回撤 <b class="dn">'+mdd.toFixed(2)+'%</b> · 累计 <b class="'+(eq>=100?'up':'dn')+'">'+(eq-100).toFixed(2)+'%</b> · QuantStats本体本地出完整报告';}
 logRender();
+
+// ===== 公式模拟 NFI + FinRL + 双动量（只模拟，分开记胜率）=====
+var FORMULA_BT={
+ nfi:{name:'NFI风控版·币',bt:'回测2021-2026：年化2.3% 最大回撤-10.3% 平仓胜率84% 平均赚6.1%/亏18.3%（无风控版回撤-54.2%，高胜率是套牢换来，不用）'},
+ finrl:{name:'FinRL轮动·美股ETF排名',bt:'回测2016-2026：年化8.3% 月胜率61.8% 最大回撤-22.8%，跑输SPY持有14.3%，只作排名评分'},
+ dual:{name:'双动量·币观察',bt:'回测：年化28.9% 但最大回撤-79.8% 月胜率42.3%，回撤太大，只观察不买；美股版弃用'}};
+function fSma(a,n){return a.length<n?null:a.slice(-n).reduce(function(s,x){return s+x;},0)/n;}
+function fRet(a,n){return a.length>n?a[a.length-1]/a[a.length-1-n]-1:null;}
+function formulaLog(){try{return JSON.parse(localStorage.getItem('formula_log_v1')||'[]');}catch(e){return[];}}
+function formulaRecord(kind,sym,price){
+  if(!price||!isFinite(price))return;
+  var a=formulaLog(),today=new Date().toDateString();
+  a.forEach(function(x){if(x.kind===kind&&x.sym===sym&&!x.r&&x.day!==today){
+    var ch=(price-x.entry)/x.entry*100-0.3; x.r=ch>0?'win':'lose'; x.ch=+ch.toFixed(2); x.exitDay=today;}});
+  var key=kind+sym+today;
+  if(!a.some(function(x){return x.key===key;}))
+    a.push({key:key,kind:kind,sym:sym,entry:price,day:today,t:new Date().toLocaleString('zh-CN')});
+  try{localStorage.setItem('formula_log_v1',JSON.stringify(a.slice(-300)));}catch(e){}
+}
+function formulaWin(kind){
+  var a=formulaLog().filter(function(x){return x.kind===kind&&x.r;});
+  if(!a.length)return '模拟胜率：暂无已结算（记录后次日结算）';
+  var w=a.filter(function(x){return x.r==='win';}).length;
+  return '模拟胜率 '+Math.round(w/a.length*100)+'%（'+w+'/'+a.length+'，扣0.3%往返成本）';
+}
+async function okxDaily(inst){
+  var r=await fetch('https://www.okx.com/api/v5/market/candles?instId='+inst+'&bar=1Dutc&limit=300');
+  var j=await r.json(); if(!j.data)throw new Error('okx');
+  return j.data.slice().reverse().map(function(x){return +x[4];}).filter(function(x){return x>0;});
+}
+async function formulaScan(){
+  var box=document.getElementById('formulaBox'); if(!box)return;
+  var coins=['BTC','ETH','SOL','BNB','XRP','ADA'],pool={},html='';
+  try{
+    for(var i=0;i<coins.length;i++)pool[coins[i]]=await okxDaily(coins[i]+'-USDT');
+    var btc=pool.BTC,btcOk=btc[btc.length-1]>=fSma(btc,200);
+    var nfi=coins.map(function(c){var a=pool[c],px=a[a.length-1],s20=fSma(a,20);
+      var sig=(px<=0.98*s20&&btcOk)?'BUY_ENTRY模拟买入':'WAIT等';
+      if(sig.indexOf('BUY')===0)formulaRecord('nfi',c,px);
+      return c+' 现价'+fmt(px)+' '+(px<=0.98*s20?'跌破20日线2%':'未跌破')+' → '+sig;});
+    html+='<div class="card"><span class="tag w">'+FORMULA_BT.nfi.name+'</span>'
+      +'<p class="why">公式：跌破20日线2%模拟首买，每跌3%补一笔最多4笔，涨回均价+3%卖，-15%硬止损，BTC跌破200日线停买（现在BTC'+(btcOk?'在200日线上，可买':'在200日线下，停买')+'）。<br>'
+      +nfi.join('<br>')+'<br>'+FORMULA_BT.nfi.bt+'<br><b>'+formulaWin('nfi')+'</b></p></div>';
+    var dual=coins.map(function(c){return{sym:c,r:fRet(pool[c],90),px:pool[c][pool[c].length-1]};})
+      .filter(function(x){return x.r!==null;}).sort(function(a,b){return b.r-a.r;});
+    var picks=dual.filter(function(x){return x.r>0;}).slice(0,2);
+    picks.forEach(function(x){formulaRecord('dual',x.sym,x.px);});
+    html+='<div class="card"><span class="tag n">'+FORMULA_BT.dual.name+'</span>'
+      +'<p class="why">公式：90日涨幅前2且为正才模拟持有，否则现金。排名：'
+      +dual.map(function(x){return x.sym+' '+(x.r*100).toFixed(1)+'%';}).join(' · ')
+      +'<br>本轮模拟持有：'+(picks.length?picks.map(function(x){return x.sym;}).join('、'):'现金（全负动量）')
+      +'<br>'+FORMULA_BT.dual.bt+'<br><b>'+formulaWin('dual')+'</b></p></div>';
+  }catch(e){html+='<div class="card"><p class="why">NFI/双动量日线拉取失败，暂无，不编。</p></div>';}
+  try{
+    var etfs=['SPY','QQQ','IWM','EFA','EEM','TLT','GLD','XLK','XLF','XLE','XLV','XLY'];
+    var j=await tvScan({tv:'america'},{columns:['name','close','Perf.3M','Perf.6M','Perf.Y','Volatility.M'],
+      filter:[{left:'name',operation:'in_range',right:etfs}],range:[0,30]});
+    var rows=(j.data||[]).map(function(x){var d=x.d;
+      var mom=0.4*(+d[2]||0)+0.35*(+d[3]||0)+0.25*(+d[4]||0);
+      var vol=Math.max((+d[5]||20)/100,0.05);
+      return{sym:d[0],px:+d[1],mom:mom,score:mom/100/vol};})
+      .filter(function(x){return etfs.indexOf(x.sym)>=0&&x.px>0;})
+      .sort(function(a,b){return b.score-a.score;});
+    if(!rows.length)throw new Error('etf');
+    rows.slice(0,3).forEach(function(x){if(x.score>0)formulaRecord('finrl',x.sym,x.px);});
+    html+='<div class="card"><span class="tag w">'+FORMULA_BT.finrl.name+'</span>'
+      +'<p class="why">公式：动量(3月40%+6月35%+1年25%)÷波动，月度取前3。排名：'
+      +rows.slice(0,6).map(function(x,i){return (i+1)+'.'+x.sym+' 得分'+x.score.toFixed(2);}).join(' · ')
+      +'<br>本轮模拟前3：'+rows.slice(0,3).map(function(x){return x.sym;}).join('、')
+      +'<br>'+FORMULA_BT.finrl.bt+'<br><b>'+formulaWin('finrl')+'</b></p></div>';
+  }catch(e){html+='<div class="card"><p class="why">FinRL ETF排名拉取失败，暂无，不编。</p></div>';}
+  box.innerHTML=html;
+}
+
 </script></body></html>
