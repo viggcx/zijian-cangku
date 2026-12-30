@@ -242,16 +242,7 @@ function stockCard(c,cfg){
   return '<div class="card"><span class="tag '+(c.lvl==='A'?'a':'w')+'">'
   +(c.lvl==='A'?'🚨 A档 能买':'⚠️ 预警 别追')+'</span><span class="sym">'+c.name+(c.cn?' <span class="cn">'+c.cn+'</span>':'')+' '+c.code+'</span>'
   +(c.lvl==='A'?aSignal(c,cfg.unit,cfg):'')
-  +'<div class="price">'+fmt(c.p)+' <span class="chg '+(c.ch>=0?'up':'dn')+'">'
-  +(c.ch>=0?'+':'')+c.ch.toFixed(2)+'%</span></div>'
-  +'<div class="grid2">'
-  +'<div class="cell"><span>买入</span><b>'+fmt(c.p)+'</b></div>'
-  +'<div class="cell"><span>止损价</span><b class="dn">'+fmt(c.stop)+'</b></div>'
-  +'<div class="cell"><span>卖出1 · 先平一半</span><b class="up">'+fmt(c.tp1)+'</b></div>'
-  +'<div class="cell"><span>卖出2</span><b class="up">'+fmt(c.tp2)+'</b></div>'
-  +'<div class="cell"><span>卖出时间</span><b>'+cfg.sell+'</b></div>'
-  +'<div class="cell"><span>成交额</span><b>'+(c.vol/1e8).toFixed(1)+'亿'+cfg.unit+'</b></div>'
-  +'</div><p class="why">理由：'+c.why.join('、')+'。'
+  +'<p class="why">理由：'+c.why.join('、')+'。'
   +(c.lvl==='A'?'过期不追，下单前核对现价，设止损提醒。':'等回踩守住、15分钟收盘确认再升级。')
   +'</p>'+debate(c)+'</div>';
 }
@@ -259,16 +250,7 @@ function coinCard(c){
   return '<div class="card"><span class="tag '+(c.lvl==='A'?'a':'w')+'">'
   +(c.lvl==='A'?'🚨 A档 能买 做多':'⚠️ 预警 别追')+'</span><span class="sym">'+c.sym+'</span>'
   +(c.lvl==='A'?aSignal(c,'U'):'')
-  +'<div class="price">'+fmt(c.p)+' <span class="chg '+(c.ch>=0?'up':'dn')+'">'
-  +(c.ch>=0?'+':'')+c.ch.toFixed(2)+'%</span></div>'
-  +'<div class="grid2">'
-  +'<div class="cell"><span>买入</span><b>'+fmt(c.p)+'</b></div>'
-  +'<div class="cell"><span>止损价</span><b class="dn">'+fmt(c.stop)+'</b></div>'
-  +'<div class="cell"><span>卖出1 · 先平一半</span><b class="up">'+fmt(c.tp1)+'</b></div>'
-  +'<div class="cell"><span>卖出2</span><b class="up">'+fmt(c.tp2)+'</b></div>'
-  +'<div class="cell"><span>卖出时间</span><b>到价卖</b></div>'
-  +'<div class="cell"><span>成交额24h</span><b>'+(c.vol/1e6).toFixed(0)+'M U</b></div>'
-  +'</div><p class="why">理由：'+c.why.join('、')+'。'
+  +'<p class="why">理由：'+c.why.join('、')+'。'
   +(c.lvl==='A'?'最多亏5U，过期不追，下单前核对现价，勾止损。':'等回踩守住、15分钟收盘确认再升级。')
   +'</p>'+debate(c)+'</div>';
 }
