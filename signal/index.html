@@ -21,8 +21,22 @@ h1{font-size:22px;margin:4px 0 2px}.sub{color:var(--mut);font-size:13px;line-hei
 .scan{width:100%;background:var(--accent);color:#04231c;border:0;border-radius:14px;padding:16px;font-size:18px;font-weight:900;margin:6px 0 12px;cursor:pointer}
 .bar{position:fixed;left:0;right:0;bottom:0;background:rgba(11,14,19,.97);border-top:1px solid var(--line);padding:10px;display:none;gap:8px;justify-content:center;z-index:9}
 .bar button{flex:1;max-width:220px;font-size:16px;padding:13px 4px}.bar button.on{background:#fff;color:#111}
-.bar button.methodEntry{flex:0 0 44px;max-width:44px;font-size:11px;font-weight:400;padding:13px 2px;opacity:.45;border-color:transparent;background:transparent}
-.bar button.methodEntry.on{background:transparent;color:var(--mut);opacity:.8}
+.bar button{max-width:150px}
+.upd{font-size:20px;font-weight:700;padding:10px 12px;margin:8px 0;background:#123528;border:1px solid #00d4aa;border-radius:12px;color:#d9fff7}
+.counts{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:10px 0}
+.count{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;font-size:15px}
+.count b{font-size:24px}
+.filters{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.filters button{border:1px solid var(--line);background:#1a212d;color:var(--mut);border-radius:999px;padding:8px 14px;font-size:14px;font-weight:800;cursor:pointer}
+.filters button.on{background:var(--accent);color:#04231c;border-color:var(--accent)}
+table.rec{width:100%;border-collapse:collapse;font-size:13px}
+table.rec th,table.rec td{border-bottom:1px solid var(--line);padding:8px 4px;text-align:left;vertical-align:top}
+table.rec th{color:var(--mut);font-weight:700}
+.slogan{text-align:center;color:#f5c542;font-weight:900;margin:22px 0 6px;font-size:16px}
+.watchRow{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.watchRow button{background:#222b38;color:var(--mut);border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-weight:800;cursor:pointer}
+.addRow{display:flex;gap:8px}.addRow input{flex:1;margin:0;text-align:left;letter-spacing:0;font-size:16px;padding:12px}
+.addRow button{background:var(--accent);color:#04231c;border:0;border-radius:12px;padding:12px 18px;font-weight:900;cursor:pointer}
 #lock{position:fixed;inset:0;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:20px;z-index:20}
 .box{width:100%;max-width:360px;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:26px}
 input{width:100%;padding:16px;border-radius:12px;border:1px solid var(--line);background:#0b0f14;color:var(--txt);font-size:20px;margin:14px 0;text-align:center;letter-spacing:6px}
@@ -45,6 +59,77 @@ h2{font-size:19px;margin:18px 0 6px}
 
 <div class="wrap" id="app" style="display:none">
 <h1>币股信号</h1><div class="sub" id="meta">只提示不下单 · 你实操自决 · 没合格不编票</div>
+<!-- 五页：严选 / 普选 / 自选 / 记录 / 说明（与空间同一版式） -->
+<div id="pageStrict">
+<div class="upd" data-upd>更新时间：--</div>
+<div class="counts">
+<div class="count">🔴 严选A档 <b data-cnt="strict">-</b> 只</div>
+<div class="count">🔵 普选 <b data-cnt="broad">-</b> 只</div>
+<div class="count">🟣 强势观察 <b data-cnt="obs">-</b> 只</div>
+<div class="count">🟡 预警 <b data-cnt="warn">-</b> 只</div>
+</div>
+<div class="markets" id="marketsStrict">
+<button data-m="coin" class="on" onclick="setMarket('coin')">币</button>
+<button data-m="us" onclick="setMarket('us')">美股</button>
+<button data-m="cn" onclick="setMarket('cn')">A股</button>
+<button data-m="kr" onclick="setMarket('kr')">韩股</button>
+</div>
+<div class="legend"><span class="tag a">🔴 A档 · 能买</span><span class="tag o">🟣 强势观察 · 等回调</span><span class="tag p">🔵 普选 · 风险高</span><span class="tag w">🟡 预警 · 别追</span></div>
+<div id="signalsStrict"></div>
+</div>
+
+<div id="pageBroad" style="display:none">
+<div class="upd" data-upd>更新时间：--</div>
+<div class="counts">
+<div class="count">🔴 严选A档 <b data-cnt="strict">-</b> 只</div>
+<div class="count">🔵 普选 <b data-cnt="broad">-</b> 只</div>
+</div>
+<div class="markets" id="marketsBroad">
+<button data-m="coin" class="on" onclick="setMarket('coin')">币</button>
+<button data-m="us" onclick="setMarket('us')">美股</button>
+<button data-m="cn" onclick="setMarket('cn')">A股</button>
+<button data-m="kr" onclick="setMarket('kr')">韩股</button>
+</div>
+<div class="legend"><span class="tag a">🔴 A档 · 能买</span><span class="tag o">🟣 强势观察 · 等回调</span><span class="tag p">🔵 普选 · 风险高</span><span class="tag w">🟡 预警 · 别追</span></div>
+<div id="signalsBroad"></div>
+</div>
+
+<div id="pageWatch" style="display:none">
+<h2>自选</h2>
+<div class="sub">自己盯的票，现价涨跌实时拉。红涨绿跌。</div>
+<div id="watchBox"></div>
+<div class="card"><div class="addRow"><input id="watchCode" placeholder="加自选：填A股代码，如 600392" inputmode="numeric"><button onclick="addWatch()">加上</button></div></div>
+</div>
+
+<div id="pageRecord" style="display:none">
+<h2>记录 · 胜率</h2>
+<section class="zone" id="formulaZone"><div class="zoneTitle">🧮 公式模拟 · NFI + FinRL + 双动量（只模拟记胜率）</div>
+<div class="zoneSub">和严选/普选分开记，不进严选A档，不下真单。回测2021-2026币/2016-2026美股，扣费后都没跑赢一直持有，卖点只有回撤小。</div>
+<div id="formulaBox"><div class="card"><p class="why">公式计算中，拉日线数据…</p></div></div></section>
+
+<div class="filters" id="recMarkets">
+<button data-rm="all" class="on" onclick="setRecMarket('all')">全部市场</button>
+<button data-rm="coin" onclick="setRecMarket('coin')">币</button>
+<button data-rm="cn" onclick="setRecMarket('cn')">A股</button>
+<button data-rm="us" onclick="setRecMarket('us')">美股</button>
+<button data-rm="kr" onclick="setRecMarket('kr')">韩股</button>
+</div>
+<div class="filters" id="recGrades">
+<button data-rg="all" class="on" onclick="setRecGrade('all')">全部</button>
+<button data-rg="A档" onclick="setRecGrade('A档')">A档</button>
+<button data-rg="普选" onclick="setRecGrade('普选')">普选</button>
+<button data-rg="观察" onclick="setRecGrade('观察')">观察</button>
+</div>
+<div class="card small"><b>胜率（已结算才算，没开盘待结算）</b><div id="win" style="font-size:22px;font-weight:900;margin:6px 0">待结算</div>
+<div id="winDetail" class="mut"></div></div>
+<div class="card small" style="overflow-x:auto"><table class="rec"><thead><tr><th>日期·档</th><th>股名</th><th>第二天</th><th>第三天</th><th>第四天</th><th>最高涨幅</th><th>总胜率</th></tr></thead><tbody id="recBody"></tbody></table>
+<div id="log" class="mut" style="margin-top:8px"></div></div>
+<div class="card small">风控：单笔最多亏 <b>5U</b> · 单日最多亏 <b>15U</b> · 连亏3笔停 · 过期不追 · 卖出1先平一半 · 只模拟不下真单<br>
+<button class="scan" onclick="notify()" style="margin-top:10px">开推送提醒</button><span class="mut">网页打开时提醒；定时扫描推送走聊天。</span></div>
+</div>
+
+<div id="pageExplain" style="display:none">
+<h2>说明</h2>
 <div class="card" id="scanStatus" style="border-color:var(--warn)">
 <div style="font-size:20px;font-weight:700;padding:10px 12px;margin:8px 0;background:#123528;border:1px solid #00d4aa;border-radius:12px;color:#d9fff7">更新时间：2026年12月31日 11:15</div>
 <div class="sub">核价2026-12-31 11:15 CST：币OKX全部492个USDT现货，A股/美股/韩股TradingView公开行情（A股盘中、美股韩股12月30日收盘）；与空间同一份 · 只模拟，未下真单 · 旧卡已过期作废</div>
@@ -55,42 +140,13 @@ h2{font-size:19px;margin:18px 0 6px}
 <p class="why"><b style="color:var(--txt)">🟡预警（1只，别追）：</b>🟡预警·别追 评分38 SOL SOL 现价61.20 USDT（+2.86%）买入价触发价59.36附近站稳15分钟 止损价57.58 卖出1 62.33，卖出2 64.41（卖出1先平一半） 约167 USDT 最多亏5U加手续费滑点 卖出时间：未触发不卖出，11:45过期 过期2026-12-31T11:45:00+08:00 理由：涨2.86%没到3-7%区间、评分38<42，普选没达标；位置74%、成交额约0.74亿USDT达标、离高点1.5%。预警别追，等回踩触发价站稳15分钟再看。</p>
 </div>
 
-<!-- 第一页 -->
-<div id="pageSignal">
-<div class="markets" id="markets">
-<button data-m="coin" class="on" onclick="setMarket('coin')">币</button>
-<button data-m="us" onclick="setMarket('us')">美股</button>
-<button data-m="cn" onclick="setMarket('cn')">A股</button>
-<button data-m="kr" onclick="setMarket('kr')">韩股</button>
-</div>
-<div class="legend"><span class="tag a">🔴 A档 · 能买</span><span class="tag o">🟣 强势观察 · 等回调</span><span class="tag p">🔵 普选 · 风险高</span><span class="tag w">🟡 预警 · 别追</span></div>
 <div class="kpis">
 <div class="kpi"><b id="kTime">--:--</b><span>北京时间</span></div>
 <div class="kpi"><b id="kRef">--</b><span id="kRefName">BTC 现价</span></div>
 <div class="kpi"><b>≤5U</b><span>单笔最多亏</span></div>
 </div>
 <button class="scan" id="scanBtn" onclick="scan()">立即扫一轮</button>
-<div id="signals"></div>
-<section class="zone" id="formulaZone"><div class="zoneTitle">🧮 公式模拟 · NFI + FinRL + 双动量（只模拟记胜率）</div>
-<div class="zoneSub">和严选/普选分开记，不进严选A档，不下真单。回测2021-2026币/2016-2026美股，扣费后都没跑赢一直持有，卖点只有回撤小。</div>
-<div id="formulaBox"><div class="card"><p class="why">公式计算中，拉日线数据…</p></div></div></section>
-
-<div class="tools" id="toolsPanel">
-<h2>7工具融合 · 都用上</h2>
-<div class="sub">真实接通的标来源时间；Python库静态网页跑不了的做面板/计算，标注需本地运行，不编数据。</div>
-<div class="tool"><b>1 Horizon 财经情报</b><div id="horizonBox" class="why">点按钮拉真实恐慌贪婪指数（alternative.me）。Horizon本体需本地运行+API Key，本页不填密钥。</div><button onclick="horizon()">拉情报</button> <a href="https://github.com/Thysrael/Horizon" target="_blank" rel="noopener">Horizon仓库</a></div>
-<div class="tool"><b>2 AKShare A股数据</b><div class="why">A股行情本页已真实接 TradingView公开行情+腾讯中文名（扫A股看来源时间）。AKShare本体是Python库，需本地运行；字段：代码/名称/现价/涨幅/成交额/量比/行业。</div><a href="https://github.com/akfamily/akshare" target="_blank" rel="noopener">AKShare仓库</a> · <button onclick="setMarket('cn')">扫A股</button></div>
-<div class="tool"><b>3 EdgarTools 美股财报</b><div class="why">美股行情本页已真实接 TradingView。财报走SEC EDGAR官方入口（EdgarTools本体Python需本地运行+联系邮箱标识）。输入代码打开官方财报：</div><input id="edgarSym" placeholder="如 NVDA"><button onclick="edgar()">打开SEC财报</button></div>
-<div class="tool"><b>4 Backtesting.py 回测</b><div class="why">本体Python需本地运行。本页可算期望值：胜率% / 平均赚% / 平均亏%（正数）</div><input id="btIn" placeholder="如 55,5,3"><button onclick="backtest()">算回测期望</button><div id="btOut" class="why"></div></div>
-<div class="tool"><b>5 QuantStats 风险绩效</b><div class="why">本体Python需本地运行。本页算夏普/最大回撤/胜率：输入每笔收益%逗号分隔，如 5,-3,8,-2</div><input id="qsIn" placeholder="5,-3,8,-2"><button onclick="quant()">算夏普回撤</button><div id="qsOut" class="why">暂无已平仓样本时不编胜率。</div></div>
-<div class="tool"><b>6 Freqtrade 加密模拟</b><div class="why">dry-run only，只模拟不下真单。本页币A档=模拟信号状态：买入价/止损/卖出1/2/最多亏5U。Freqtrade本体需本地运行，不填交易所密钥。</div><button onclick="setMarket('coin')">看币模拟信号</button></div>
-<div class="tool"><b>7 TradingAgents 多角色辩论</b><div class="why">本体需大模型API，本页不填密钥。每张卡下方已加多空辩论评分：趋势/量价/风险/风控四角色，按本轮真实行情字段打分，不是AI编造。</div></div>
-</div>
-</div>
-
-<!-- 方法页（隐藏，底部小字入口） -->
-<div id="pageMethod" style="display:none">
-<h2>方法</h2>
+<h2>规矩 · 方法</h2>
 <div class="card small">
 <b>四档标记（看颜色认档）</b><ul><li>🔴 <b>A档</b>：严选五关全过，能买，自动登记算胜率</li><li>🟣 <b>强势观察</b>：涨太高/贴高位，等回踩触发价站稳；没触发不登记</li><li>🔵 <b>普选</b>：宽松扫描没过五关，风险高，登记与A档分开算胜率</li><li>🟡 <b>预警</b>：条件不够，别追，等确认升级</li></ul><span class="mut">加强选股：100分评分排序（量比25+成交额20+位置20+涨幅区间20+板块共振15），ST/退市硬伤剔除，涨&gt;7%或位置&gt;88%只进强势观察不进普选，普选须五项全过且评分达标。</span><hr style="border:0;border-top:1px solid var(--line);margin:14px 0"><b>币五关</b>
 <ul><li>15分钟站稳关键位</li><li>量价、成交额达标</li><li>BTC大盘不逆势</li>
@@ -133,25 +189,29 @@ h2{font-size:19px;margin:18px 0 6px}
 <li>页面排序：最前面横排 币｜美股｜A股｜韩股；第一页买入区（含止损）+预警区；美股保留英文名后面加中文，韩股保留原名后面加中文，A股中文名；红涨绿跌；方法页集中整理、隐藏。</li>
 </ul>
 </div>
+
+<div class="tools" id="toolsPanel">
+<h2>7工具融合 · 都用上</h2>
+<div class="sub">真实接通的标来源时间；Python库静态网页跑不了的做面板/计算，标注需本地运行，不编数据。</div>
+<div class="tool"><b>1 Horizon 财经情报</b><div id="horizonBox" class="why">点按钮拉真实恐慌贪婪指数（alternative.me）。Horizon本体需本地运行+API Key，本页不填密钥。</div><button onclick="horizon()">拉情报</button> <a href="https://github.com/Thysrael/Horizon" target="_blank" rel="noopener">Horizon仓库</a></div>
+<div class="tool"><b>2 AKShare A股数据</b><div class="why">A股行情本页已真实接 TradingView公开行情+腾讯中文名（扫A股看来源时间）。AKShare本体是Python库，需本地运行；字段：代码/名称/现价/涨幅/成交额/量比/行业。</div><a href="https://github.com/akfamily/akshare" target="_blank" rel="noopener">AKShare仓库</a> · <button onclick="setMarket('cn')">扫A股</button></div>
+<div class="tool"><b>3 EdgarTools 美股财报</b><div class="why">美股行情本页已真实接 TradingView。财报走SEC EDGAR官方入口（EdgarTools本体Python需本地运行+联系邮箱标识）。输入代码打开官方财报：</div><input id="edgarSym" placeholder="如 NVDA"><button onclick="edgar()">打开SEC财报</button></div>
+<div class="tool"><b>4 Backtesting.py 回测</b><div class="why">本体Python需本地运行。本页可算期望值：胜率% / 平均赚% / 平均亏%（正数）</div><input id="btIn" placeholder="如 55,5,3"><button onclick="backtest()">算回测期望</button><div id="btOut" class="why"></div></div>
+<div class="tool"><b>5 QuantStats 风险绩效</b><div class="why">本体Python需本地运行。本页算夏普/最大回撤/胜率：输入每笔收益%逗号分隔，如 5,-3,8,-2</div><input id="qsIn" placeholder="5,-3,8,-2"><button onclick="quant()">算夏普回撤</button><div id="qsOut" class="why">暂无已平仓样本时不编胜率。</div></div>
+<div class="tool"><b>6 Freqtrade 加密模拟</b><div class="why">dry-run only，只模拟不下真单。本页币A档=模拟信号状态：买入价/止损/卖出1/2/最多亏5U。Freqtrade本体需本地运行，不填交易所密钥。</div><button onclick="setMarket('coin')">看币模拟信号</button></div>
+<div class="tool"><b>7 TradingAgents 多角色辩论</b><div class="why">本体需大模型API，本页不填密钥。每张卡下方已加多空辩论评分：趋势/量价/风险/风控四角色，按本轮真实行情字段打分，不是AI编造。</div></div>
 </div>
 
-<!-- 风控胜率页 -->
-<div id="pageRisk" style="display:none">
-<h2>风控 + 胜率</h2>
-<div class="card small">单笔最多亏 <b>5U</b> · 单日最多亏 <b>15U</b> · 连亏3笔停<br>
-过期不追 · 下单前核对现价，差&gt;0.1%别挂 · 开仓同时勾止损价<br>
-卖出1先平一半 · 重要数据公布前不做 · 算滑点和手续费</div>
-<div class="card small"><b>胜率（本机记录）</b><div id="win" style="font-size:26px;font-weight:900;margin:6px 0">0笔</div>
-<div id="log" class="mut">暂无。扫到A档自动记一笔。</div></div>
-<div class="card small"><button class="scan" onclick="notify()">开推送提醒</button>
-<span class="mut">网页打开时提醒；定时扫描推送走聊天。</span></div>
+<div class="slogan">委员长出品 · 必出精品</div>
 </div>
 </div>
 
 <div class="bar" id="bar">
-<button data-p="Signal" class="on" onclick="setPage('Signal')">信号</button>
-<button data-p="Risk" onclick="setPage('Risk')">风控胜率</button>
-<button data-p="Method" class="methodEntry" title="方法" onclick="setPage('Method')">方法</button>
+<button data-p="Strict" class="on" onclick="setPage('Strict')">严选</button>
+<button data-p="Broad" onclick="setPage('Broad')">普选</button>
+<button data-p="Watch" onclick="setPage('Watch')">自选</button>
+<button data-p="Record" onclick="setPage('Record')">记录</button>
+<button data-p="Explain" onclick="setPage('Explain')">说明</button>
 </div>
 
 <script>
@@ -161,21 +221,23 @@ function unlock(){
     document.getElementById('lock').style.display='none';
     document.getElementById('app').style.display='block';
     document.getElementById('bar').style.display='flex';
-    tick(); render(); scan(); formulaScan();
+    syncHeader(); tick(); render(); scan(); formulaScan();
     setInterval(function(){tick();var d=new Date();if(d.getHours()>=9&&d.getHours()<23&&d.getMinutes()%30===0)scan();},60000);
   } else document.getElementById('err').textContent='密码不对';
 }
 document.getElementById('pw').addEventListener('keydown',function(e){if(e.key==='Enter')unlock();});
 function setPage(p){
-  ['Signal','Method','Risk'].forEach(function(x){
+  ['Strict','Broad','Watch','Record','Explain'].forEach(function(x){
     document.getElementById('page'+x).style.display=(x===p?'block':'none');
   });
   document.querySelectorAll('.bar button').forEach(function(b){b.classList.toggle('on',b.dataset.p===p);});
+  if(p==='Watch')renderWatch();
+  if(p==='Record')logRender();
   window.scrollTo(0,0);
 }
 function setMarket(m){
   market=m;
-  document.querySelectorAll('#markets button').forEach(function(b){b.classList.toggle('on',b.dataset.m===m);});
+  document.querySelectorAll('.markets button').forEach(function(b){b.classList.toggle('on',b.dataset.m===m);});
   render(); scan();
 }
 function tick(){var d=new Date();document.getElementById('kTime').textContent=
@@ -183,21 +245,36 @@ function tick(){var d=new Date();document.getElementById('kTime').textContent=
 function fmt(n){return n>=100?n.toFixed(2):n>=1?n.toFixed(4):n.toPrecision(4);}
 function notify(){if('Notification'in window)Notification.requestPermission().then(function(p){
   alert(p==='granted'?'推送已开（网页打开时提醒）':'未允许推送');});else alert('此浏览器不支持推送');}
+var recMarket='all',recGrade='all';
+function setRecMarket(m){recMarket=m;document.querySelectorAll('#recMarkets button').forEach(function(b){b.classList.toggle('on',b.dataset.rm===m);});logRender();}
+function setRecGrade(g){recGrade=g;document.querySelectorAll('#recGrades button').forEach(function(b){b.classList.toggle('on',b.dataset.rg===g);});logRender();}
+function recMarketOf(x){var t=(x.sym||'')+(x.key||'');if(/A股/.test(t))return 'cn';if(/美股/.test(t))return 'us';if(/韩股/.test(t))return 'kr';return 'coin';}
+function pctHtml(v){if(v==null||!isFinite(v))return '<span class="mut">待结算</span>';return '<b class="'+(v>0?'up':v<0?'dn':'')+'">'+(v>0?'+':'')+v.toFixed(2)+'%</b>';}
 function logRender(){
   var a=[];try{a=JSON.parse(localStorage.getItem('sig_log')||'[]');}catch(e){}
-  var done=a.filter(function(x){return x.r;}),win=done.filter(function(x){return x.r==='win';}).length;
-  document.getElementById('win').textContent=done.length?Math.round(win/done.length*100)+'%（胜'+win+'/已结算'+done.length+'）':(a.length?'待结算（'+a.length+'笔未结算，不计胜率）':'待结算');
-  document.getElementById('log').innerHTML=a.length?a.slice(-8).reverse().map(function(x){
-    return x.t+' '+(x.grade?'【'+x.grade+'】':'')+x.sym+' 买入'+x.entry+(x.r?' · '+(x.r==='win'?'✅胜':'❌负'):' · 待结算');
-  }).join('<br>'):'暂无。扫到普选自动记一笔。';
+  var rows=a.filter(function(x){return (recMarket==='all'||recMarketOf(x)===recMarket)&&(recGrade==='all'||(x.grade||'普选')===recGrade);}).slice().reverse();
+  function winOf(list){var d=list.filter(function(x){return x.r;});if(!d.length)return null;var w=d.filter(function(x){return x.r==='win';}).length;return{rate:Math.round(w/d.length*100),w:w,n:d.length,pending:list.length-d.length};}
+  var all=winOf(rows);
+  document.getElementById('win').textContent=all?all.rate+'%（胜'+all.w+'/已结算'+all.n+'，待结算'+all.pending+'）':'待结算（已结算0，待结算'+rows.length+'，不计胜率）';
+  document.getElementById('winDetail').innerHTML=['A档','普选','观察'].map(function(g){
+    var w=winOf(a.filter(function(x){return (x.grade||'普选')===g&&(recMarket==='all'||recMarketOf(x)===recMarket);}));
+    return g+'：'+(w?w.rate+'% 胜'+w.w+'/'+w.n+' 待结算'+w.pending:'待结算');
+  }).join(' · ');
+  document.getElementById('recBody').innerHTML=rows.length?rows.map(function(x){
+    var same=a.filter(function(y){return (y.grade||'普选')===(x.grade||'普选')&&recMarketOf(y)===recMarketOf(x);});
+    var w=winOf(same);
+    return '<tr><td>'+(x.t||'')+'<br>【'+(x.grade||'普选')+'】</td><td>'+x.sym+'<br><span class="mut">买入价 '+x.entry+'</span></td>'
+      +'<td>'+pctHtml(x.d2)+'</td><td>'+pctHtml(x.d3)+'</td><td>'+pctHtml(x.d4)+'</td>'
+      +'<td>'+pctHtml(x.maxCh)+'</td><td>'+(w?w.rate+'% 胜'+w.w+'/'+w.n:'<span class="mut">待结算</span>')+'</td></tr>';
+  }).join(''):'<tr><td colspan="7" class="mut">暂无记录。扫到普选自动记一笔，第二天起结算。</td></tr>';
+  document.getElementById('log').textContent='今天最前，昨天在后；没开盘/未到第二天显示待结算，不算胜率；最高涨幅只升不降。红涨绿跌。';
 }
 function emptyCard(title,body){
   return '<div class="card"><span class="tag n">'+title+'</span><p class="why">'+body+'</p></div>';
 }
-function zonesHtml(summary,obsCards,buyCards,warnCards,buyEmpty,warnEmpty){
+function zonesHtml(summary,obsCards,buyCards,warnCards,buyEmpty,warnEmpty,mode){
   obsCards=obsCards||[];
-  return (summary?emptyCard('本轮计数',summary):'')
-    +'<section class="zone zoneStrict" id="strictZone"><div class="zoneTitle">🔴 A档区 · 严选五关全过 · 能买</div><div class="zoneSub">只有五关全过才标A档。本页即时扫描缺15分钟站稳确认，不产生A档；A档以顶部本轮结论为准，无A档就空仓。</div></section>'
+  var strictPart='<section class="zone zoneStrict" id="strictZone"><div class="zoneTitle">🔴 A档区 · 严选五关全过 · 能买</div><div class="zoneSub">只有五关全过才标A档。本页即时扫描缺15分钟站稳确认，不产生A档；A档以顶部本轮结论为准，无A档就空仓。</div></section>'
     +'<section class="zone zoneObs" id="obsZone"><div class="zoneTitle">🟣 强势观察区 · 等回调触发（'+obsCards.length+'）</div>'
     +'<div class="zoneSub">涨太高/贴高位，先不追。回踩触发价站稳才升级评估；没触发不登记、不算胜败。</div>'
     +(obsCards.length?obsCards.join(''):emptyCard('强势观察暂无','本轮没有强势观察。'))+'</section>'
@@ -207,6 +284,9 @@ function zonesHtml(summary,obsCards,buyCards,warnCards,buyEmpty,warnEmpty){
     +'<section class="zone zoneWarn" id="warnZone"><div class="zoneTitle">🟡 预警区 · 先别追（'+warnCards.length+'）</div>'
     +'<div class="zoneSub">条件不够，等回踩守住、15分钟收盘确认，升级再评估。</div>'
     +(warnCards.length?warnCards.join(''):emptyCard('预警区暂无',warnEmpty))+'</section>';
+  if(mode==='strict')return (summary?emptyCard('本轮计数',summary):'')+strictPart.split('id="buyZone"')[0].replace(/<section class="zone zoneBroad"[\s\S]*$/,'')+strictPart.slice(strictPart.indexOf('<section class="zone zoneWarn"'));
+  if(mode==='broad')return (summary?emptyCard('本轮计数',summary):'')+strictPart.slice(strictPart.indexOf('<section class="zone zoneBroad"'),strictPart.indexOf('<section class="zone zoneWarn"'));
+  return (summary?emptyCard('本轮计数',summary):'')+strictPart;
 }
 
 function aSignal(c,unit,cfg){
@@ -281,12 +361,13 @@ var STOCK={
  kr:{name:'韩股',tv:'korea',amt:3e10,unit:'韩元',time:'8:00–14:30',chMin:1,chMax:9,sell:'到价卖 / 次日',maxLoss:32000,lot:1}
 };
 function render(){
-  var box=document.getElementById('signals');
+  var box=document.getElementById('signalsStrict'),boxB=document.getElementById('signalsBroad');
   document.getElementById('kRefName').textContent=
     market==='coin'?'BTC 现价':STOCK[market].name+'时段 '+STOCK[market].time;
-  if(market==='coin'){box.innerHTML=zonesHtml('',[],[],[],'点「立即扫一轮」扫OKX全部USDT现货，普选（宽松扫描风险高）进这里；严选看顶部结论。','过3–4关的进这里，先别追。');return;}
+  if(market==='coin'){box.innerHTML=zonesHtml('',[],[],[],'','过3–4关的进这里，先别追。','strict');boxB.innerHTML=zonesHtml('',[],[],[],'点「立即扫一轮」扫OKX全部USDT现货，普选（宽松扫描风险高）进这里。','','broad');return;}
   document.getElementById('kRef').textContent=STOCK[market].time;
-  box.innerHTML=zonesHtml('',[],[],[],'点「立即扫一轮」扫'+STOCK[market].name+'全部股票，普选（宽松扫描风险高）进这里；严选看顶部结论。','过3–4关的进这里，先别追。没数据不编票。');
+  box.innerHTML=zonesHtml('',[],[],[],'','过3–4关的进这里，先别追。没数据不编票。','strict');
+  boxB.innerHTML=zonesHtml('',[],[],[],'点「立即扫一轮」扫'+STOCK[market].name+'全部股票，普选（宽松扫描风险高）进这里。','','broad');
 }
 async function tvScan(cfg,body){
   var last;
@@ -376,8 +457,8 @@ function krCnNames(cards){
 }
 
 async function scanStock(){
-  var cfg=STOCK[market],box=document.getElementById('signals');
-  box.innerHTML=emptyCard('扫描中','拉TradingView公开行情，扫'+cfg.name+'全部股票…');
+  var cfg=STOCK[market],box=document.getElementById('signalsStrict'),boxB=document.getElementById('signalsBroad');
+  box.innerHTML=emptyCard('扫描中','拉TradingView公开行情，扫'+cfg.name+'全部股票…');boxB.innerHTML=box.innerHTML;
   try{
     var res=await fetchAllStocks(cfg);
     var data=res.rows.map(function(x){var d=x.d;return{code:d[0],name:d[1]||d[0],p:+d[2],ch:+d[3],
@@ -419,12 +500,9 @@ async function scanStock(){
     if(market==='cn')await cnNames(cards);
     else if(market==='us')await usCnNames(cards);
     else if(market==='kr')await krCnNames(cards);
-    box.innerHTML=zonesHtml('已扫'+cfg.name+'全部'+res.total+'只 · A档0只（本页扫描不产生A档） · 强势观察'+obs.length+'只 · 普选'+buy.length+'只（风险高） · 预警'+warn.length+'只 · 按100分评分排序',
-      obs.slice(0,50).map(function(c){return stockCard(c,cfg);}),
-      buy.slice(0,100).map(function(c){return stockCard(c,cfg);}),
-      warn.slice(0,100).map(function(c){return stockCard(c,cfg);}),
-      '已扫'+cfg.name+'全部'+res.total+'只，本轮普选0只。静默。不追、不编。',
-      '本轮没有预警。');
+    var sumS='已扫'+cfg.name+'全部'+res.total+'只 · A档0只（本页扫描不产生A档） · 强势观察'+obs.length+'只 · 普选'+buy.length+'只（风险高） · 预警'+warn.length+'只 · 按100分评分排序';
+    box.innerHTML=zonesHtml(sumS,obs.slice(0,50).map(function(c){return stockCard(c,cfg);}),buy.slice(0,100).map(function(c){return stockCard(c,cfg);}),warn.slice(0,100).map(function(c){return stockCard(c,cfg);}),'','本轮没有预警。','strict');
+    boxB.innerHTML=zonesHtml(sumS,[],buy.slice(0,100).map(function(c){return stockCard(c,cfg);}),[],'已扫'+cfg.name+'全部'+res.total+'只，本轮普选0只。静默。不追、不编。','','broad');
     cards.filter(function(c){return c.lvl==='P';}).forEach(function(c){
       try{var a=JSON.parse(localStorage.getItem('sig_log')||'[]');
       var key='普选'+cfg.name+c.code+new Date().toDateString();
@@ -434,13 +512,13 @@ async function scanStock(){
     });
     logRender(); formulaScan();
   }catch(e){
-    box.innerHTML=emptyCard('行情拉取失败','拉不到'+cfg.name+'行情（'+(e&&e.message||e)+'）。点立即扫一轮重试，或开节点再扫。没数据不编票。');
+    box.innerHTML=emptyCard('行情拉取失败','拉不到'+cfg.name+'行情（'+(e&&e.message||e)+'）。点立即扫一轮重试，或开节点再扫。没数据不编票。');boxB.innerHTML=box.innerHTML;
   }
 }
 async function scan(){
   if(market!=='coin'){scanStock();return;}
-  var box=document.getElementById('signals');
-  box.innerHTML=emptyCard('扫描中','拉OKX公开行情…');
+  var box=document.getElementById('signalsStrict'),boxB=document.getElementById('signalsBroad');
+  box.innerHTML=emptyCard('扫描中','拉OKX公开行情…');boxB.innerHTML=box.innerHTML;
   try{
     var r=await fetch('https://www.okx.com/api/v5/market/tickers?instType=SPOT');
     var j=await r.json();
@@ -486,15 +564,14 @@ async function scan(){
     var obs=cards.filter(function(c){return c.lvl==='O';});
     var buy=cards.filter(function(c){return c.lvl==='P';});
     var warn=cards.filter(function(c){return c.lvl==='W';});
-    box.innerHTML=zonesHtml('已扫全部'+data.length+'个USDT现货 · A档0个（本页扫描不产生A档） · 强势观察'+obs.length+'个 · 普选'+buy.length+'个（风险高） · 预警'+warn.length+'个 · 按100分评分排序',
-      obs.map(coinCard),buy.map(coinCard),warn.map(coinCard),
-      '已扫全部'+data.length+'个USDT现货，本轮普选0个。静默。不追、不编。',
-      '本轮没有预警。');
+    var sumC='已扫全部'+data.length+'个USDT现货 · A档0个（本页扫描不产生A档） · 强势观察'+obs.length+'个 · 普选'+buy.length+'个（风险高） · 预警'+warn.length+'个 · 按100分评分排序';
+    box.innerHTML=zonesHtml(sumC,obs.map(coinCard),buy.map(coinCard),warn.map(coinCard),'','本轮没有预警。','strict');
+    boxB.innerHTML=zonesHtml(sumC,[],buy.map(coinCard),[],'已扫全部'+data.length+'个USDT现货，本轮普选0个。静默。不追、不编。','','broad');
     if(cards.some(function(c){return c.lvl==='P';})&&'Notification'in window&&Notification.permission==='granted')
       new Notification('普选信号',{body:cards.filter(function(c){return c.lvl==='P';}).map(function(c){return c.sym;}).join(',')});
     logRender();
   }catch(e){
-    box.innerHTML=emptyCard('行情拉取失败','当前打开方式或网络拉不到OKX行情。换浏览器打开或开节点再扫。没数据不编票。');
+    box.innerHTML=emptyCard('行情拉取失败','当前打开方式或网络拉不到OKX行情。换浏览器打开或开节点再扫。没数据不编票。');boxB.innerHTML=box.innerHTML;
   }
 }
 
@@ -590,4 +667,42 @@ async function formulaScan(){
   box.innerHTML=html;
 }
 
+
+// ===== 与空间同一数据：更新时间/计数从说明页本轮结论同步 =====
+function syncHeader(){
+  var st=document.getElementById('scanStatus');if(!st)return;
+  var t=st.textContent||'';
+  var upd=t.match(/更新时间：[^\n]+/);
+  if(upd)document.querySelectorAll('[data-upd]').forEach(function(e){e.textContent=upd[0].trim();});
+  function cnt(re){var m=t.match(re);return m?m[1]:'-';}
+  var vals={strict:cnt(/严选A档（(\d+)只）/),broad:cnt(/普选（(\d+)只/),obs:cnt(/强势观察（(\d+)只/),warn:cnt(/预警（(\d+)只/)};
+  Object.keys(vals).forEach(function(k){document.querySelectorAll('[data-cnt="'+k+'"]').forEach(function(e){e.textContent=vals[k];});});
+}
+// ===== 自选（预置龙蟠/盛和/启明，可加可移出，腾讯行情现价）=====
+var WATCH_PRESET=[{code:'603906',name:'龙蟠科技'},{code:'600392',name:'盛和资源'},{code:'002439',name:'启明星辰'}];
+function watchList(){try{var a=JSON.parse(localStorage.getItem('watch_v1')||'null');if(a&&a.length)return a;}catch(e){}return WATCH_PRESET.slice();}
+function saveWatch(a){try{localStorage.setItem('watch_v1',JSON.stringify(a));}catch(e){}}
+function addWatch(){var v=document.getElementById('watchCode').value.trim();if(!/^\d{6}$/.test(v)){alert('填6位A股代码');return;}
+  var a=watchList();if(!a.some(function(x){return x.code===v;}))a.push({code:v,name:v});saveWatch(a);document.getElementById('watchCode').value='';renderWatch();}
+function removeWatch(code){saveWatch(watchList().filter(function(x){return x.code!==code;}));renderWatch();}
+function renderWatch(){
+  var box=document.getElementById('watchBox');if(!box)return;
+  var a=watchList();
+  box.innerHTML=a.length?a.map(function(x){return '<div class="card"><div class="watchRow"><div><span class="sym" style="margin:0">'+x.name+' '+x.code+'</span><div class="why" id="watch-'+x.code+'">现价拉取中…</div></div><button onclick="removeWatch(\''+x.code+'\')">移出</button></div></div>';}).join(''):'<div class="card"><p class="why">自选空了，下面填代码加上。</p></div>';
+  if(!a.length)return;
+  var codes=a.map(function(x){return (/^[69]/.test(x.code)?'sh':'sz')+x.code;});
+  var done=false;
+  function finish(){if(done)return;done=true;a.forEach(function(x){
+    var el=document.getElementById('watch-'+x.code);if(!el)return;
+    try{var v=window['v_'+(/^[69]/.test(x.code)?'sh':'sz')+x.code];
+      if(v){var f=v.split('~');var px=+f[3],ch=+f[32];
+        el.innerHTML='现价 <b>'+px+'</b> <b class="'+(ch>0?'up':ch<0?'dn':'')+'">'+(ch>0?'+':'')+ch.toFixed(2)+'%</b> · '+f[30];
+        return;}}catch(e){}
+    el.textContent='现价暂无，拉不到不编。';});}
+  var sc=document.createElement('script');sc.charset='gbk';
+  sc.src='https://qt.gtimg.cn/q='+codes.join(',');
+  sc.onload=finish;sc.onerror=finish;setTimeout(finish,6000);
+  document.head.appendChild(sc);
+}
+syncHeader();
 </script></body></html>
