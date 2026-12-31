@@ -35,8 +35,24 @@ table.rec th{color:var(--mut);font-weight:700}
 table.rec tr.recMarket td{background:#123528;color:#d9fff7;font-size:16px;font-weight:900;padding:13px 9px;border-top:2px solid var(--accent)}
 table.rec tr.recDate td{background:#1a212d;color:var(--warn);font-size:15px;font-weight:900;padding:11px 9px}
 .slogan{text-align:center;color:#f5c542;font-weight:900;margin:22px 0 6px;font-size:16px}
-.watchRow{display:flex;justify-content:space-between;align-items:center;gap:8px}
-.watchRow button{background:#222b38;color:var(--mut);border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-weight:800;cursor:pointer}
+.watchHead,.watchRowTDX{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr) auto;align-items:center;gap:12px;min-width:0}
+.watchHead{color:var(--mut);font-size:13px;padding:12px 14px 2px}
+.watchHead span:last-child{text-align:right}
+.watchList{display:flex;flex-direction:column;gap:10px;margin:8px 0 14px}
+.watchRowTDX{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px}
+.watchLeft{min-width:0}
+.watchName{font-size:17px;font-weight:900;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.watchCode{color:var(--mut);font-size:13px;margin-top:2px;font-variant-numeric:tabular-nums}
+.watchK{min-width:0;height:48px;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.watchK svg{width:100%;height:48px;display:block}
+.watchKEmpty{color:var(--mut);font-size:13px;white-space:nowrap}
+.watchRight{text-align:right;min-width:78px}
+.watchPct{display:inline-block;min-width:74px;text-align:center;padding:7px 8px;border-radius:8px;font-size:16px;font-weight:900;color:#fff;background:#3a4353;font-variant-numeric:tabular-nums;white-space:nowrap}
+.watchPct.upBg{background:var(--up)}
+.watchPct.dnBg{background:var(--dn)}
+.watchPrice{font-size:16px;font-weight:800;margin-top:6px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.watchRemove{background:none;border:0;color:var(--mut);font-size:12px;padding:4px 0 0;cursor:pointer}
+@media (max-width:380px){.watchHead,.watchRowTDX{gap:8px}.watchRowTDX{padding:12px 10px}.watchName{font-size:16px}.watchRight{min-width:68px}.watchPct{min-width:66px;font-size:15px;padding:6px 5px}.watchPrice{font-size:15px}}
 .addRow{display:flex;gap:8px}.addRow input{flex:1;margin:0;text-align:left;letter-spacing:0;font-size:16px;padding:12px}
 .addRow button{background:var(--accent);color:#04231c;border:0;border-radius:12px;padding:12px 18px;font-weight:900;cursor:pointer}
 #lock{position:fixed;inset:0;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:20px;z-index:20}
@@ -98,7 +114,8 @@ h2{font-size:19px;margin:22px 0 8px}
 
 <div id="pageWatch" style="display:none">
 <h2>自选</h2>
-<div class="sub">自己盯的票，现价涨跌实时拉。红涨绿跌。</div>
+<div class="sub">自己盯的票：左名称代码 · 中近30日日K线 · 右涨幅和现价。红涨绿跌，K线取不到显示「K线待更新」，不编。</div>
+<div class="watchHead"><span>名称</span><span style="text-align:center">近30日K线</span><span>涨幅 / 现价</span></div>
 <div id="watchBox"></div>
 <div class="card"><div class="addRow"><input id="watchCode" placeholder="加自选：填A股代码，如 600392" inputmode="numeric"><button onclick="addWatch()">加上</button></div></div>
 </div>
@@ -770,27 +787,103 @@ function syncHeader(){
   var vals={strict:cnt(/严选A档（(\d+)只）/),broad:cnt(/普选（(\d+)只/),obs:cnt(/强势观察（(\d+)只/),warn:cnt(/预警（(\d+)只/)};
   Object.keys(vals).forEach(function(k){document.querySelectorAll('[data-cnt="'+k+'"]').forEach(function(e){e.textContent=vals[k];});});
 }
-// ===== 自选（预置龙蟠/盛和/启明，可加可移出，腾讯行情现价）=====
+// ===== 自选（预置龙蟠/盛和/启明，可加可移出；腾讯现价+东方财富/腾讯真实日K迷你预览）=====
 var WATCH_PRESET=[{code:'603906',name:'龙蟠科技'},{code:'600392',name:'盛和资源'},{code:'002439',name:'启明星辰'}];
 function watchList(){try{var a=JSON.parse(localStorage.getItem('watch_v1')||'null');if(a&&a.length)return a;}catch(e){}return WATCH_PRESET.slice();}
 function saveWatch(a){try{localStorage.setItem('watch_v1',JSON.stringify(a));}catch(e){}}
 function addWatch(){var v=document.getElementById('watchCode').value.trim();if(!/^\d{6}$/.test(v)){alert('填6位A股代码');return;}
   var a=watchList();if(!a.some(function(x){return x.code===v;}))a.push({code:v,name:v});saveWatch(a);document.getElementById('watchCode').value='';renderWatch();}
 function removeWatch(code){saveWatch(watchList().filter(function(x){return x.code!==code;}));renderWatch();}
+function escWatch(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function watchPrefix(code){return (/^[69]/.test(code)?'sh':'sz')+code;}
+function drawMiniK(el,klines){
+  // klines: [{o,c,h,l}] 真实日K；红涨绿跌蜡烛
+  if(!el||!klines||!klines.length){if(el)el.innerHTML='<span class="watchKEmpty">K线待更新</span>';return;}
+  var W=120,H=48,pad=3;
+  var hi=-Infinity,lo=Infinity;
+  klines.forEach(function(k){hi=Math.max(hi,k.h);lo=Math.min(lo,k.l);});
+  if(!isFinite(hi)||!isFinite(lo)||hi<=lo){el.innerHTML='<span class="watchKEmpty">K线待更新</span>';return;}
+  function Y(v){return pad+(hi-v)/(hi-lo)*(H-pad*2);}
+  var step=W/klines.length,bw=Math.max(1.6,Math.min(3.2,step*0.62));
+  var parts=['<svg viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="none" role="img" aria-label="近'+klines.length+'日K线">'];
+  klines.forEach(function(k,i){
+    var cx=step*i+step/2,col=k.c>=k.o?'#ff4d5e':'#00c853';
+    var yO=Y(k.o),yC=Y(k.c),top=Math.min(yO,yC),hgt=Math.max(1,Math.abs(yC-yO));
+    parts.push('<line x1="'+cx.toFixed(1)+'" y1="'+Y(k.h).toFixed(1)+'" x2="'+cx.toFixed(1)+'" y2="'+Y(k.l).toFixed(1)+'" stroke="'+col+'" stroke-width="1"/>');
+    parts.push('<rect x="'+(cx-bw/2).toFixed(1)+'" y="'+top.toFixed(1)+'" width="'+bw.toFixed(1)+'" height="'+hgt.toFixed(1)+'" fill="'+col+'"/>');
+  });
+  parts.push('</svg>');
+  el.innerHTML=parts.join('');
+}
+function parseKlines(rows){
+  // rows: [date,open,close,high,low,...] 或逗号字符串，统一校验，坏数据丢弃
+  var out=[];
+  (rows||[]).forEach(function(r){
+    var f=Array.isArray(r)?r:String(r).split(',');
+    var o=+f[1],c=+f[2],h=+f[3],l=+f[4];
+    if([o,c,h,l].every(function(v){return isFinite(v)&&v>0;})&&h>=Math.max(o,c,l)&&l<=Math.min(o,c,h))out.push({o:o,c:c,h:h,l:l});
+  });
+  return out.slice(-30);
+}
+async function fetchJsonTimeout(url,ms){
+  var ctl=new AbortController();var tm=setTimeout(function(){ctl.abort();},ms||8000);
+  try{var r=await fetch(url,{signal:ctl.signal});if(!r.ok)throw new Error('http'+r.status);return await r.json();}
+  finally{clearTimeout(tm);}
+}
+async function loadWatchKline(x){
+  var el=document.getElementById('watchk-'+x.code);if(!el)return;
+  // 主源东方财富日K（前复权，近30根）；备源腾讯日K。两源都取不到就占位，绝不编K线。
+  try{
+    var secid=(/^6/.test(x.code)?'1.':'0.')+x.code;
+    var j=await fetchJsonTimeout('https://push2his.eastmoney.com/api/qt/stock/kline/get?secid='+secid+'&fields1=f1&fields2=f51,f52,f53,f54,f55&klt=101&fqt=1&beg=0&end=20500101&lmt=30',8000);
+    var ks=parseKlines(j&&j.data&&j.data.klines);
+    if(ks.length){drawMiniK(el,ks);return;}
+    throw new Error('empty');
+  }catch(e1){
+    try{
+      var key=watchPrefix(x.code);
+      var j2=await fetchJsonTimeout('https://proxy.finance.qq.com/ifzqgtimg/appstock/app/fqkline/get?param='+key+',day,,,30,qfq',8000);
+      var d=j2&&j2.data&&j2.data[key];
+      var ks2=parseKlines(d&&(d.qfqday||d.day));
+      if(ks2.length){drawMiniK(el,ks2);return;}
+      throw new Error('empty');
+    }catch(e2){drawMiniK(el,null);}
+  }
+}
 function renderWatch(){
   var box=document.getElementById('watchBox');if(!box)return;
   var a=watchList();
-  box.innerHTML=a.length?a.map(function(x){return '<div class="card"><div class="watchRow"><div><span class="sym" style="margin:0">'+x.name+' '+x.code+'</span><div class="why" id="watch-'+x.code+'">现价拉取中…</div></div><button onclick="removeWatch(\''+x.code+'\')">移出</button></div></div>';}).join(''):'<div class="card"><p class="why">自选空了，下面填代码加上。</p></div>';
+  box.innerHTML=a.length?'<div class="watchList">'+a.map(function(x){
+    var code=escWatch(x.code);
+    return '<div class="watchRowTDX">'
+      +'<div class="watchLeft"><div class="watchName" id="watchname-'+code+'">'+escWatch(x.name||x.code)+'</div><div class="watchCode">'+code+'</div></div>'
+      +'<div class="watchK" id="watchk-'+code+'"><span class="watchKEmpty">K线加载中…</span></div>'
+      +'<div class="watchRight"><span class="watchPct" id="watchpct-'+code+'">--%</span>'
+      +'<div class="watchPrice" id="watchprice-'+code+'">--</div>'
+      +'<button class="watchRemove" onclick="removeWatch(\''+code+'\')">移出</button></div>'
+      +'</div>';
+  }).join('')+'</div>':'<div class="card"><p class="why">自选空了，下面填代码加上。</p></div>';
   if(!a.length)return;
-  var codes=a.map(function(x){return (/^[69]/.test(x.code)?'sh':'sz')+x.code;});
+  a.forEach(function(x){loadWatchKline(x);});
+  var codes=a.map(function(x){return watchPrefix(x.code);});
   var done=false;
   function finish(){if(done)return;done=true;a.forEach(function(x){
-    var el=document.getElementById('watch-'+x.code);if(!el)return;
-    try{var v=window['v_'+(/^[69]/.test(x.code)?'sh':'sz')+x.code];
+    var pct=document.getElementById('watchpct-'+x.code);
+    var price=document.getElementById('watchprice-'+x.code);
+    var name=document.getElementById('watchname-'+x.code);
+    if(!pct||!price)return;
+    try{var v=window['v_'+watchPrefix(x.code)];
       if(v){var f=v.split('~');var px=+f[3],ch=+f[32];
-        el.innerHTML='现价 <b>'+px+'</b> <b class="'+(ch>0?'up':ch<0?'dn':'')+'">'+(ch>0?'+':'')+ch.toFixed(2)+'%</b> · '+f[30];
-        return;}}catch(e){}
-    el.textContent='现价暂无，拉不到不编。';});}
+        if(isFinite(px)&&px>0&&isFinite(ch)){
+          if(name&&f[1])name.textContent=f[1];
+          pct.textContent=(ch>0?'+':'')+ch.toFixed(2)+'%';
+          pct.className='watchPct '+(ch>0?'upBg':ch<0?'dnBg':'');
+          price.textContent=px.toFixed(2);
+          price.className='watchPrice '+(ch>0?'up':ch<0?'dn':'');
+          return;
+        }}}catch(e){}
+    pct.textContent='--%';pct.className='watchPct';
+    price.textContent='现价暂无';price.className='watchPrice mut';});}
   var sc=document.createElement('script');sc.charset='gbk';
   sc.src='https://qt.gtimg.cn/q='+codes.join(',');
   sc.onload=finish;sc.onerror=finish;setTimeout(finish,6000);
