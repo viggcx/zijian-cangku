@@ -87,7 +87,7 @@ h2{font-size:19px;margin:22px 0 8px}
 .tplusCell{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:13px;min-width:0}
 .tplusCell b{font-size:17px}.tplusCell span{display:block;color:var(--mut);font-size:12px;margin-top:3px;line-height:1.6}
 .winBar{height:7px;border-radius:99px;background:#26272b;margin-top:9px;overflow:hidden}
-.winBar i{display:block;height:100%;background:var(--up);border-radius:99px}
+.winBar i{display:block;height:100%;background:var(--up);border-radius:99px}.winBar i.dnBar{background:var(--dn)}
 .exportBtn{width:100%;background:#1e1e21;color:var(--txt);border:1px solid var(--line);border-radius:12px;padding:13px;font-size:15px;font-weight:800;cursor:pointer;margin:0 0 14px}
 @media (max-width:420px){.heat{gap:6px}.heatCell{padding:9px 3px}.heatCell b{font-size:14px}.tplus{gap:7px}.tplusCell{padding:11px 9px}.counts{gap:8px}.markets button{font-size:16px}}
 </style></head><body>
@@ -324,6 +324,8 @@ function setRecMarket(m){recMarket=m;document.querySelectorAll('#recMarkets butt
 function setRecGrade(g){recGrade=g;document.querySelectorAll('#recGrades button').forEach(function(b){b.classList.toggle('on',b.dataset.rg===g);});logRender();}
 function recMarketOf(x){var t=(x.sym||'')+(x.key||'');if(/A股/.test(t))return 'cn';if(/美股/.test(t))return 'us';if(/韩股/.test(t))return 'kr';return 'coin';}
 function pctHtml(v){if(v==null||!isFinite(v))return '<span class="mut">待结算</span>';return '<b class="'+(v>0?'up':v<0?'dn':'')+'">'+(v>0?'+':'')+v.toFixed(2)+'%</b>';}
+function rateCls(rate){return rate==null?'mut':rate>=50?'up':'dn';}
+function rowRateCls(x){if(x.r==='win')return 'up';if(x.r==='lose')return 'dn';if(x.d2!=null&&isFinite(x.d2))return x.d2>0?'up':x.d2<0?'dn':'mut';return 'mut';}
 function recDateOf(x){
   var raw=String(x.t||x.day||'');
   var m=raw.match(/(\d{4})[\/\-年](\d{1,2})[\/\-月](\d{1,2})/);
@@ -348,14 +350,14 @@ function logRender(){
     });
   function winOf(list){var d=list.filter(function(x){return x.r;});if(!d.length)return null;var w=d.filter(function(x){return x.r==='win';}).length;return{rate:Math.round(w/d.length*100),w:w,n:d.length,pending:list.length-d.length};}
   var all=winOf(rows.map(function(r){return r.x;}));
-  document.getElementById('win').textContent=all?all.rate+'%（胜'+all.w+'/已结算'+all.n+'，待结算'+all.pending+'）':'待结算（已结算0，待结算'+rows.length+'，不计胜率）';
+  var winEl=document.getElementById('win');winEl.className=rateCls(all?all.rate:null);winEl.textContent=all?all.rate+'%（胜'+all.w+'/已结算'+all.n+'，待结算'+all.pending+'）':'待结算（已结算0，待结算'+rows.length+'，不计胜率）';
   document.getElementById('winDetail').innerHTML=['coin','us','cn','kr'].map(function(m){
     var list=a.filter(function(x){return recMarketOf(x)===m&&(recGrade==='all'||(x.grade||'普选')===recGrade);});
     var w=winOf(list);
-    return names[m]+' '+list.length+'条'+(w?' 胜率'+w.rate+'% 胜'+w.w+'/'+w.n:' 待结算');
+    return names[m]+' '+list.length+'条'+(w?' 胜率<b class="'+rateCls(w.rate)+'">'+w.rate+'%</b> 胜'+w.w+'/'+w.n:' 待结算');
   }).join(' · ')+'<br>'+['A档','普选','观察'].map(function(g){
     var w=winOf(a.filter(function(x){return (x.grade||'普选')===g&&(recMarket==='all'||recMarketOf(x)===recMarket);}));
-    return g+'：'+(w?w.rate+'% 胜'+w.w+'/'+w.n+' 待结算'+w.pending:'待结算');
+    return g+'：'+(w?'<b class="'+rateCls(w.rate)+'">'+w.rate+'%</b> 胜'+w.w+'/'+w.n+' 待结算'+w.pending:'待结算');
   }).join(' · ');
   if(!rows.length){
     document.getElementById('recBody').innerHTML='<tr><td colspan="7" class="mut">暂无记录。扫到普选自动记一笔，第二天起结算。</td></tr>';
@@ -377,7 +379,7 @@ function logRender(){
       var w=winOf(same);
       html+='<tr><td>'+(x.t||'')+'<br>【'+(x.grade||'普选')+'】</td><td>'+x.sym+'<br><span class="mut">买入价 '+x.entry+'</span></td>'
         +'<td>'+pctHtml(x.d2)+'</td><td>'+pctHtml(x.d3)+'</td><td>'+pctHtml(x.d4)+'</td>'
-        +'<td>'+pctHtml(x.maxCh)+'</td><td>'+(w?w.rate+'% 胜'+w.w+'/'+w.n:'<span class="mut">待结算</span>')+'</td></tr>';
+        +'<td>'+pctHtml(x.maxCh)+'</td><td>'+(w?'<b class="'+rowRateCls(x)+'">'+w.rate+'%</b> 胜'+w.w+'/'+w.n:'<span class="mut">待结算</span>')+'</td></tr>';
     });
     document.getElementById('recBody').innerHTML=html;
   }
@@ -389,7 +391,7 @@ function logRender(){
       var avg=vals.reduce(function(a,b){return a+b;},0)/vals.length;
       var w=vals.filter(function(v){return v>0;}).length;
       var rate=Math.round(w/vals.length*100);
-      return '<div class="tplusCell"><b>'+pair[0]+'</b><span>平均 <b class="'+(avg>0?'up':avg<0?'dn':'')+'">'+(avg>0?'+':'')+avg.toFixed(2)+'%</b><br>胜率 '+rate+'%（胜'+w+'/已结算'+vals.length+'）</span><div class="winBar"><i style="width:'+rate+'%"></i></div></div>';
+      return '<div class="tplusCell"><b>'+pair[0]+'</b><span>平均 <b class="'+(avg>0?'up':avg<0?'dn':'')+'">'+(avg>0?'+':'')+avg.toFixed(2)+'%</b><br>胜率 <b class="'+rateCls(rate)+'">'+rate+'%</b>（胜'+w+'/已结算'+vals.length+'）</span><div class="winBar"><i class="'+(rate>=50?'':'dnBar')+'" style="width:'+rate+'%"></i></div></div>';
     }).join('');
   }
   document.getElementById('log').textContent='币、美股、A股、韩股分开看，不混在一起；每市场里今天、昨天、更早分开，今天最前。没开盘/未到第二天待结算，不算胜率；最高涨幅只升不降。红涨绿跌。';
@@ -811,7 +813,7 @@ function formulaWin(kind){
   var a=formulaLog().filter(function(x){return x.kind===kind&&x.r;});
   if(!a.length)return '模拟胜率：暂无已结算（记录后次日结算）';
   var w=a.filter(function(x){return x.r==='win';}).length;
-  return '模拟胜率 '+Math.round(w/a.length*100)+'%（'+w+'/'+a.length+'，扣0.3%往返成本）';
+  var rate=Math.round(w/a.length*100);return '模拟胜率 <b class="'+rateCls(rate)+'">'+rate+'%</b>（'+w+'/'+a.length+'，扣0.3%往返成本）';
 }
 
 function formulaLogRender(){
@@ -822,9 +824,9 @@ function formulaLogRender(){
     return{rate:d.length?Math.round(w/d.length*100):null,w:w,n:d.length,pending:list.length-d.length};}
   var total=stat(a);
   var sum=document.getElementById('formulaWinSummary');
-  if(sum)sum.innerHTML='总胜率 '+(total.rate===null?'待结算':total.rate+'%（胜'+total.w+'/已结算'+total.n+'，待结算'+total.pending+'）')
+  if(sum)sum.innerHTML='总胜率 '+(total.rate===null?'<span class="mut">待结算</span>':'<b class="'+rateCls(total.rate)+'">'+total.rate+'%</b>（胜'+total.w+'/已结算'+total.n+'，待结算'+total.pending+'）')
     +'<br>'+order.map(function(k){var st=stat(a.filter(function(x){return x.kind===k;}));
-      return names[k]+'：'+(st.rate===null?'待结算':st.rate+'% 胜'+st.w+'/'+st.n)+'（待结算'+st.pending+'）';}).join('<br>');
+      return names[k]+'：'+(st.rate===null?'待结算':'<b class="'+rateCls(st.rate)+'">'+st.rate+'%</b> 胜'+st.w+'/'+st.n)+'（待结算'+st.pending+'）';}).join('<br>');
   var body=document.getElementById('formulaRecBody');if(!body)return;
   if(!a.length){body.innerHTML='<tr><td colspan="6" class="mut">暂无公式模拟记录。公式触发模拟买入后自动记一笔，次日结算。</td></tr>';return;}
   var html='';
@@ -833,7 +835,7 @@ function formulaLogRender(){
       .sort(function(p,q){return q.i-p.i;});
     if(!list.length)return;
     var st=stat(list.map(function(r){return r.x;}));
-    html+='<tr class="recMarket"><td colspan="6">'+names[k]+' · '+list.length+'条 · 胜率'+(st.rate===null?'待结算':st.rate+'% 胜'+st.w+'/'+st.n)+'</td></tr>';
+    html+='<tr class="recMarket"><td colspan="6">'+names[k]+' · '+list.length+'条 · 胜率'+(st.rate===null?'待结算':'<b class="'+rateCls(st.rate)+'">'+st.rate+'%</b> 胜'+st.w+'/'+st.n)+'</td></tr>';
     list.forEach(function(r){var x=r.x,d=recDateOf(x);
       html+='<tr><td>'+d.label+'<br><span class="mut">'+(x.t||'')+'</span></td><td>'+names[k]+'</td><td>'+x.sym+'</td>'
         +'<td>'+fmt(+x.entry)+'</td><td>'+(x.r?pctHtml(x.ch):'<span class="mut">待结算</span>')+'</td>'
