@@ -2,36 +2,38 @@
 <style>
 :root{--bg:#0b0e13;--card:#151a22;--line:#262e3b;--txt:#f2f5f9;--mut:#98a3b3;--up:#ff4d5e;--dn:#00c853;--accent:#00d4aa;--warn:#ffb800}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--txt);font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}
-.wrap{max-width:760px;margin:auto;padding:14px 14px 92px}
-h1{font-size:22px;margin:4px 0 2px}.sub{color:var(--mut);font-size:13px;line-height:1.5}
-.markets{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:14px 0 12px;position:sticky;top:0;background:var(--bg);padding:8px 0;z-index:5}
-.markets button,.bar button{border:1px solid var(--line);background:#1a212d;color:var(--mut);border-radius:12px;padding:14px 4px;font-size:18px;font-weight:800;cursor:pointer}
+html,body{overflow-x:hidden}body{line-height:1.6}
+.wrap{max-width:760px;margin:auto;padding:18px 16px 108px}
+h1{font-size:22px;margin:6px 0 4px}.sub{color:var(--mut);font-size:13px;line-height:1.65}
+.markets{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:16px 0 14px;position:sticky;top:0;background:var(--bg);padding:10px 0;z-index:5}
+.markets button,.bar button{border:1px solid var(--line);background:#1a212d;color:var(--mut);border-radius:12px;padding:13px 4px;font-size:17px;font-weight:800;cursor:pointer}
 .markets button.on{background:var(--accent);color:#04231c;border-color:var(--accent)}
-.kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}
-.kpi,.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px}
+.kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:14px 0}
+.kpi,.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:17px;overflow-wrap:break-word}
 .kpi b{font-size:18px;font-variant-numeric:tabular-nums}.kpi span{display:block;color:var(--mut);font-size:12px;margin-top:3px}
-.card{margin:10px 0}.tag{display:inline-block;padding:4px 10px;border-radius:999px;font-size:13px;font-weight:800}
-.a{background:#ff4d5e;color:#fff}.o{background:#7c3aed;color:#fff}.p{background:#2563eb;color:#fff}.w{background:#3a2b05;color:var(--warn)}.n{background:#222b38;color:var(--mut)}.legend{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}.score{float:right;color:var(--warn);font-weight:900}
-.sym{font-size:20px;font-weight:900;margin-left:8px}.price{font-size:34px;font-weight:900;margin:10px 0 2px;font-variant-numeric:tabular-nums}
+.card{margin:14px 0}.tag{display:inline-block;padding:5px 11px;border-radius:999px;font-size:13px;font-weight:800}
+.a{background:#ff4d5e;color:#fff}.o{background:#7c3aed;color:#fff}.p{background:#2563eb;color:#fff}.w{background:#3a2b05;color:var(--warn)}.n{background:#222b38;color:var(--mut)}.legend{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}.score{float:right;color:var(--warn);font-weight:900}
+.sym{font-size:19px;font-weight:900;margin-left:8px}.price{font-size:32px;font-weight:900;margin:12px 0 4px;font-variant-numeric:tabular-nums}
 .chg{font-size:15px;font-weight:800}.up{color:var(--up)}.dn{color:var(--dn)}.mut{color:var(--mut)}
-.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
-.cell{background:#0f141c;border:1px solid var(--line);border-radius:12px;padding:11px}
-.cell span{display:block;color:var(--mut);font-size:12px;margin-bottom:4px}.cell b{font-size:19px;font-variant-numeric:tabular-nums}
-.why{font-size:13px;color:var(--mut);line-height:1.65;margin:12px 0 0}
-.scan{width:100%;background:var(--accent);color:#04231c;border:0;border-radius:14px;padding:16px;font-size:18px;font-weight:900;margin:6px 0 12px;cursor:pointer}
-.bar{position:fixed;left:0;right:0;bottom:0;background:rgba(11,14,19,.97);border-top:1px solid var(--line);padding:10px;display:none;gap:8px;justify-content:center;z-index:9}
-.bar button{flex:1;max-width:220px;font-size:16px;padding:13px 4px}.bar button.on{background:#fff;color:#111}
-.bar button{max-width:150px}
-.upd{font-size:20px;font-weight:700;padding:10px 12px;margin:8px 0;background:#123528;border:1px solid #00d4aa;border-radius:12px;color:#d9fff7}
-.counts{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:10px 0}
-.count{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;font-size:15px}
-.count b{font-size:24px}
-.filters{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
-.filters button{border:1px solid var(--line);background:#1a212d;color:var(--mut);border-radius:999px;padding:8px 14px;font-size:14px;font-weight:800;cursor:pointer}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+.cell{background:#0f141c;border:1px solid var(--line);border-radius:12px;padding:13px}
+.cell span{display:block;color:var(--mut);font-size:12px;margin-bottom:5px}.cell b{font-size:18px;font-variant-numeric:tabular-nums}
+.why{font-size:14px;color:var(--mut);line-height:1.8;margin:14px 0 0;overflow-wrap:break-word}
+.scan{width:100%;background:var(--accent);color:#04231c;border:0;border-radius:14px;padding:15px;font-size:17px;font-weight:900;margin:8px 0 14px;cursor:pointer}
+.bar{position:fixed;left:0;right:0;bottom:0;background:rgba(11,14,19,.97);border-top:1px solid var(--line);padding:10px 8px calc(10px + env(safe-area-inset-bottom));display:none;gap:6px;justify-content:center;z-index:9}
+.bar button{flex:1 1 0;min-width:0;max-width:none;font-size:15px;padding:13px 2px;white-space:nowrap}.bar button.on{background:#fff;color:#111}
+.upd{font-size:19px;font-weight:700;line-height:1.5;padding:13px 14px;margin:10px 0;background:#123528;border:1px solid #00d4aa;border-radius:12px;color:#d9fff7}
+.counts{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin:14px 0}
+.count{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;font-size:15px;line-height:1.55}
+.count b{font-size:23px}
+.filters{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+.filters button{border:1px solid var(--line);background:#1a212d;color:var(--mut);border-radius:999px;padding:9px 15px;font-size:14px;font-weight:800;cursor:pointer}
 .filters button.on{background:var(--accent);color:#04231c;border-color:var(--accent)}
 table.rec{width:100%;border-collapse:collapse;font-size:13px}
-table.rec th,table.rec td{border-bottom:1px solid var(--line);padding:8px 4px;text-align:left;vertical-align:top}
+table.rec th,table.rec td{border-bottom:1px solid var(--line);padding:10px 6px;text-align:left;vertical-align:top;line-height:1.55;overflow-wrap:break-word}
 table.rec th{color:var(--mut);font-weight:700}
+table.rec tr.recMarket td{background:#123528;color:#d9fff7;font-size:16px;font-weight:900;padding:13px 9px;border-top:2px solid var(--accent)}
+table.rec tr.recDate td{background:#1a212d;color:var(--warn);font-size:15px;font-weight:900;padding:11px 9px}
 .slogan{text-align:center;color:#f5c542;font-weight:900;margin:22px 0 6px;font-size:16px}
 .watchRow{display:flex;justify-content:space-between;align-items:center;gap:8px}
 .watchRow button{background:#222b38;color:var(--mut);border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-weight:800;cursor:pointer}
@@ -41,17 +43,17 @@ table.rec th{color:var(--mut);font-weight:700}
 .box{width:100%;max-width:360px;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:26px}
 input{width:100%;padding:16px;border-radius:12px;border:1px solid var(--line);background:#0b0f14;color:var(--txt);font-size:20px;margin:14px 0;text-align:center;letter-spacing:6px}
 .box button{width:100%;background:var(--accent);color:#04231c;border:0;border-radius:12px;padding:16px;font-size:18px;font-weight:900}
-ul{margin:8px 0;padding-left:20px;line-height:1.8}.small{font-size:14px;line-height:1.75}
-h2{font-size:19px;margin:18px 0 6px}
-.zone{border:2px solid var(--line);border-radius:18px;padding:12px;margin:14px 0}
+ul{margin:10px 0;padding-left:20px;line-height:1.9}.small{font-size:14px;line-height:1.85}
+h2{font-size:19px;margin:22px 0 8px}
+.zone{border:2px solid var(--line);border-radius:18px;padding:16px;margin:18px 0}
 .zoneBuy{border-color:var(--up);background:rgba(255,77,94,.06)}
 .zoneWarn{border-color:var(--warn);background:rgba(255,184,0,.05)}.zoneStrict{border-color:var(--up);background:rgba(255,77,94,.08)}.zoneObs{border-color:#7c3aed;background:rgba(124,58,237,.07)}.zoneBroad{border-color:#2563eb;background:rgba(37,99,235,.06)}
-.zoneTitle{font-size:21px;font-weight:900;margin:2px 0 4px}
-.zoneSub{color:var(--mut);font-size:13px;margin-bottom:8px}
-.sig{border:1px solid var(--up);background:rgba(255,77,94,.07);border-radius:14px;padding:12px;margin-top:12px;font-size:15px;line-height:1.9}
+.zoneTitle{font-size:20px;font-weight:900;line-height:1.45;margin:2px 0 6px}
+.zoneSub{color:var(--mut);font-size:13px;line-height:1.7;margin-bottom:12px}
+.sig{border:1px solid var(--up);background:rgba(255,77,94,.07);border-radius:14px;padding:15px;margin-top:14px;font-size:15px;line-height:2}
 .sig b{color:#fff}.sig .k{color:var(--mut);display:inline-block;min-width:76px}
 .cn{color:var(--warn);font-weight:800}
-.tools{margin:16px 0}.tool{border:1px solid var(--line);border-radius:14px;padding:12px;margin:8px 0;background:#10161f}.tool b{font-size:16px}.tool a{color:var(--accent)}.tool input{padding:10px;font-size:15px;letter-spacing:0;text-align:left;margin:8px 0}.tool button{background:var(--accent);color:#04231c;border:0;border-radius:10px;padding:11px 14px;font-weight:900;cursor:pointer}.debate{margin-top:10px;border-top:1px dashed var(--line);padding-top:8px;font-size:13px;line-height:1.7;color:var(--mut)}
+.tools{margin:20px 0}.tool{border:1px solid var(--line);border-radius:14px;padding:15px;margin:12px 0;line-height:1.7;background:#10161f}.tool b{font-size:16px}.tool a{color:var(--accent)}.tool input{padding:10px;font-size:15px;letter-spacing:0;text-align:left;margin:8px 0}.tool button{background:var(--accent);color:#04231c;border:0;border-radius:10px;padding:11px 14px;font-weight:900;cursor:pointer}.debate{margin-top:14px;border-top:1px dashed var(--line);padding-top:12px;font-size:13px;line-height:1.85;color:var(--mut)}
 </style></head><body>
 <div id="lock"><div class="box"><h1>🔒 币股信号</h1><p class="sub">输入密码打开</p>
 <input id="pw" type="password" inputmode="numeric" placeholder="密码" autocomplete="current-password">
@@ -59,7 +61,7 @@ h2{font-size:19px;margin:18px 0 6px}
 
 <div class="wrap" id="app" style="display:none">
 <h1>币股信号</h1><div class="sub" id="meta">只提示不下单 · 你实操自决 · 没合格不编票</div>
-<!-- 五页：严选 / 普选 / 自选 / 记录 / 说明（与空间同一版式） -->
+<!-- 六页：严选 / 普选 / 自选 / 记录 / 公式 / 说明（与空间同一版式） -->
 <div id="pageStrict">
 <div class="upd" data-upd>更新时间：--</div>
 <div class="counts">
@@ -103,15 +105,11 @@ h2{font-size:19px;margin:18px 0 6px}
 
 <div id="pageRecord" style="display:none">
 <h2>记录 · 胜率</h2>
-<section class="zone" id="formulaZone"><div class="zoneTitle">🧮 公式模拟 · NFI + FinRL + 双动量（只模拟记胜率）</div>
-<div class="zoneSub">和严选/普选分开记，不进严选A档，不下真单。回测2021-2026币/2016-2026美股，扣费后都没跑赢一直持有，卖点只有回撤小。</div>
-<div id="formulaBox"><div class="card"><p class="why">公式计算中，拉日线数据…</p></div></div></section>
-
 <div class="filters" id="recMarkets">
-<button data-rm="all" class="on" onclick="setRecMarket('all')">全部市场</button>
+<button data-rm="all" class="on" onclick="setRecMarket('all')">全部市场（分开看）</button>
 <button data-rm="coin" onclick="setRecMarket('coin')">币</button>
-<button data-rm="cn" onclick="setRecMarket('cn')">A股</button>
 <button data-rm="us" onclick="setRecMarket('us')">美股</button>
+<button data-rm="cn" onclick="setRecMarket('cn')">A股</button>
 <button data-rm="kr" onclick="setRecMarket('kr')">韩股</button>
 </div>
 <div class="filters" id="recGrades">
@@ -126,6 +124,21 @@ h2{font-size:19px;margin:18px 0 6px}
 <div id="log" class="mut" style="margin-top:8px"></div></div>
 <div class="card small">风控：单笔最多亏 <b>5U</b> · 单日最多亏 <b>15U</b> · 连亏3笔停 · 过期不追 · 卖出1先平一半 · 只模拟不下真单<br>
 <button class="scan" onclick="notify()" style="margin-top:10px">开推送提醒</button><span class="mut">网页打开时提醒；定时扫描推送走聊天。</span></div>
+</div>
+
+<div id="pageFormula" style="display:none">
+<h2>公式模拟</h2>
+<div class="sub">NFI、FinRL轮动、双动量三套公式单独模拟、单独记胜率，和严选/普选记录分开，不下真单。</div>
+<section class="zone" id="formulaZone"><div class="zoneTitle">🧮 公式模拟 · NFI + FinRL + 双动量（只模拟记胜率）</div>
+<div class="zoneSub">和严选/普选分开记，不进严选A档，不下真单。回测2021-2026币/2016-2026美股，扣费后都没跑赢一直持有，卖点只有回撤小。</div>
+<div id="formulaBox"><div class="card"><p class="why">公式计算中，拉日线数据…</p></div></div></section>
+
+<div class="card small"><b>公式模拟胜率（已结算才算，待结算不计）</b>
+<div id="formulaWinSummary" style="font-size:19px;font-weight:900;line-height:1.6;margin:8px 0">待结算</div>
+<div class="mut">NFI、FinRL轮动、双动量分开算；结算已扣0.3%往返成本。红涨绿跌。</div></div>
+<div class="card small" style="overflow-x:auto"><b>公式模拟记录</b>
+<table class="rec" style="margin-top:10px"><thead><tr><th>日期</th><th>公式</th><th>标的</th><th>模拟买入价</th><th>结算涨跌</th><th>结果</th></tr></thead><tbody id="formulaRecBody"></tbody></table>
+<div class="mut" style="margin-top:10px">记录后次日结算；没结算的只显示待结算，不算胜率。只模拟，不下真单。</div></div>
 </div>
 
 <div id="pageExplain" style="display:none">
@@ -157,7 +170,7 @@ h2{font-size:19px;margin:18px 0 6px}
 <ul><li>1 趋势跟随 · 网格 · 定投 · 套利（参考）</li>
 <li>2 突破 · 回踩 · 均线 · 量价 · 资金费率反转</li>
 <li>3 链上大额 · 爆仓热力图 · 情绪逆向</li>
-<li>4 网页版：扫描 / 预警 / A档 / 记录胜率</li>
+<li>4 网页版：严选 / 普选 / 自选 / 记录 / 公式 / 说明六页</li>
 <li>5 回测 · 推送 · 复盘 · 风险控制</li></ul>
 <hr style="border:0;border-top:1px solid var(--line);margin:14px 0">
 <b>股 · 北京炒家</b>
@@ -179,7 +192,7 @@ h2{font-size:19px;margin:18px 0 6px}
 <li>五关：15分钟站稳关键位 · 量价成交额达标 · BTC大盘不逆势 · 多周期共振≥3/5 · 盈亏比≥1.5。硬过滤：流动性、资金费率、散户拥挤、RSI过热。</li>
 <li>A档格式：方向 · 买入价 · 止损 · 卖出1先平一半 · 盈亏比 · 卖出2 · 仓位 · 理由 · 有效期 · 取消不追 · 核对现价 · 勾止损价。</li>
 <li>预警格式：币名 · 现价 · 24h成交额 · 结构 · 触发价 · 守住价 · RSI · 散户占比 · 费率 · 支撑压力 · 结论别追等确认。</li>
-<li><b>全加方法1–5</b>：1 趋势跟随 · 网格 · 定投 · 套利；2 突破 · 回踩 · 均线 · 量价 · 资金费率反转；3 链上大额 · 爆仓热力图 · 情绪逆向；4 网页版扫描预警A档记录胜率；5 回测 · 推送 · 复盘 · 风险控制。冲突时五关优先，网格定投套利只作参考。</li>
+<li><b>全加方法1–5</b>：1 趋势跟随 · 网格 · 定投 · 套利；2 突破 · 回踩 · 均线 · 量价 · 资金费率反转；3 链上大额 · 爆仓热力图 · 情绪逆向；4 网页版严选普选自选记录公式说明六页；5 回测 · 推送 · 复盘 · 风险控制。冲突时五关优先，网格定投套利只作参考。</li>
 <li><b>股</b>：北京炒家，只打首板、不接力、不低吸，强市多做弱市少做，跟热点，分仓次日走；找<b>还没涨停、有前兆</b>的，发<b>3个</b>；美股、A股、韩股所有股票都扫。</li>
 <li>股格式：买入价 · 止损 · 卖出价 · 卖出时间。</li>
 <li><b>目的</b>：哪些能买、买入价多少、卖出时间什么时候。</li>
@@ -211,6 +224,7 @@ h2{font-size:19px;margin:18px 0 6px}
 <button data-p="Broad" onclick="setPage('Broad')">普选</button>
 <button data-p="Watch" onclick="setPage('Watch')">自选</button>
 <button data-p="Record" onclick="setPage('Record')">记录</button>
+<button data-p="Formula" onclick="setPage('Formula')">公式</button>
 <button data-p="Explain" onclick="setPage('Explain')">说明</button>
 </div>
 
@@ -227,12 +241,13 @@ function unlock(){
 }
 document.getElementById('pw').addEventListener('keydown',function(e){if(e.key==='Enter')unlock();});
 function setPage(p){
-  ['Strict','Broad','Watch','Record','Explain'].forEach(function(x){
+  ['Strict','Broad','Watch','Record','Formula','Explain'].forEach(function(x){
     document.getElementById('page'+x).style.display=(x===p?'block':'none');
   });
   document.querySelectorAll('.bar button').forEach(function(b){b.classList.toggle('on',b.dataset.p===p);});
   if(p==='Watch')renderWatch();
   if(p==='Record')logRender();
+  if(p==='Formula'){formulaLogRender();formulaScan();}
   window.scrollTo(0,0);
 }
 function setMarket(m){
@@ -250,24 +265,64 @@ function setRecMarket(m){recMarket=m;document.querySelectorAll('#recMarkets butt
 function setRecGrade(g){recGrade=g;document.querySelectorAll('#recGrades button').forEach(function(b){b.classList.toggle('on',b.dataset.rg===g);});logRender();}
 function recMarketOf(x){var t=(x.sym||'')+(x.key||'');if(/A股/.test(t))return 'cn';if(/美股/.test(t))return 'us';if(/韩股/.test(t))return 'kr';return 'coin';}
 function pctHtml(v){if(v==null||!isFinite(v))return '<span class="mut">待结算</span>';return '<b class="'+(v>0?'up':v<0?'dn':'')+'">'+(v>0?'+':'')+v.toFixed(2)+'%</b>';}
+function recDateOf(x){
+  var raw=String(x.t||x.day||'');
+  var m=raw.match(/(\d{4})[\/\-年](\d{1,2})[\/\-月](\d{1,2})/);
+  if(!m)return{key:'0000-00-00',label:'日期未知'};
+  var y=+m[1],mo=+m[2],d=+m[3];
+  var key=y+'-'+('0'+mo).slice(-2)+'-'+('0'+d).slice(-2);
+  var now=new Date(),today=new Date(now.getFullYear(),now.getMonth(),now.getDate());
+  var that=new Date(y,mo-1,d),diff=Math.round((today-that)/86400000);
+  var when=diff===0?'今天':diff===1?'昨天':diff===2?'前天':'';
+  return{key:key,label:(when?when+' · ':'')+mo+'月'+d+'日'};
+}
 function logRender(){
   var a=[];try{a=JSON.parse(localStorage.getItem('sig_log')||'[]');}catch(e){}
-  var rows=a.filter(function(x){return (recMarket==='all'||recMarketOf(x)===recMarket)&&(recGrade==='all'||(x.grade||'普选')===recGrade);}).slice().reverse();
+  // 市场分开、日期分开：币→美股→A股→韩股；每市场内今天→昨天→更早，绝不混排
+  var order={coin:0,us:1,cn:2,kr:3},names={coin:'币',us:'美股',cn:'A股',kr:'韩股'};
+  var rows=a.map(function(x,i){return{x:x,i:i,m:recMarketOf(x),d:recDateOf(x)};})
+    .filter(function(r){return (recMarket==='all'||r.m===recMarket)&&(recGrade==='all'||(r.x.grade||'普选')===recGrade);})
+    .sort(function(p,q){
+      if(order[p.m]!==order[q.m])return order[p.m]-order[q.m];
+      if(p.d.key!==q.d.key)return p.d.key<q.d.key?1:-1;
+      return q.i-p.i;
+    });
   function winOf(list){var d=list.filter(function(x){return x.r;});if(!d.length)return null;var w=d.filter(function(x){return x.r==='win';}).length;return{rate:Math.round(w/d.length*100),w:w,n:d.length,pending:list.length-d.length};}
-  var all=winOf(rows);
+  var all=winOf(rows.map(function(r){return r.x;}));
   document.getElementById('win').textContent=all?all.rate+'%（胜'+all.w+'/已结算'+all.n+'，待结算'+all.pending+'）':'待结算（已结算0，待结算'+rows.length+'，不计胜率）';
-  document.getElementById('winDetail').innerHTML=['A档','普选','观察'].map(function(g){
+  document.getElementById('winDetail').innerHTML=['coin','us','cn','kr'].map(function(m){
+    var list=a.filter(function(x){return recMarketOf(x)===m&&(recGrade==='all'||(x.grade||'普选')===recGrade);});
+    var w=winOf(list);
+    return names[m]+' '+list.length+'条'+(w?' 胜率'+w.rate+'% 胜'+w.w+'/'+w.n:' 待结算');
+  }).join(' · ')+'<br>'+['A档','普选','观察'].map(function(g){
     var w=winOf(a.filter(function(x){return (x.grade||'普选')===g&&(recMarket==='all'||recMarketOf(x)===recMarket);}));
     return g+'：'+(w?w.rate+'% 胜'+w.w+'/'+w.n+' 待结算'+w.pending:'待结算');
   }).join(' · ');
-  document.getElementById('recBody').innerHTML=rows.length?rows.map(function(x){
-    var same=a.filter(function(y){return (y.grade||'普选')===(x.grade||'普选')&&recMarketOf(y)===recMarketOf(x);});
-    var w=winOf(same);
-    return '<tr><td>'+(x.t||'')+'<br>【'+(x.grade||'普选')+'】</td><td>'+x.sym+'<br><span class="mut">买入价 '+x.entry+'</span></td>'
-      +'<td>'+pctHtml(x.d2)+'</td><td>'+pctHtml(x.d3)+'</td><td>'+pctHtml(x.d4)+'</td>'
-      +'<td>'+pctHtml(x.maxCh)+'</td><td>'+(w?w.rate+'% 胜'+w.w+'/'+w.n:'<span class="mut">待结算</span>')+'</td></tr>';
-  }).join(''):'<tr><td colspan="7" class="mut">暂无记录。扫到普选自动记一笔，第二天起结算。</td></tr>';
-  document.getElementById('log').textContent='今天最前，昨天在后；没开盘/未到第二天显示待结算，不算胜率；最高涨幅只升不降。红涨绿跌。';
+  if(!rows.length){
+    document.getElementById('recBody').innerHTML='<tr><td colspan="7" class="mut">暂无记录。扫到普选自动记一笔，第二天起结算。</td></tr>';
+  }else{
+    var html='',curM='',curD='';
+    rows.forEach(function(r){
+      var x=r.x;
+      if(r.m!==curM){
+        curM=r.m;curD='';
+        var mc=rows.filter(function(y){return y.m===curM;}).length;
+        html+='<tr class="recMarket"><td colspan="7">'+names[curM]+'记录 · '+mc+'条</td></tr>';
+      }
+      if(r.d.key!==curD){
+        curD=r.d.key;
+        var dc=rows.filter(function(y){return y.m===curM&&y.d.key===curD;}).length;
+        html+='<tr class="recDate"><td colspan="7">'+r.d.label+' · '+dc+'条</td></tr>';
+      }
+      var same=a.filter(function(y){return (y.grade||'普选')===(x.grade||'普选')&&recMarketOf(y)===r.m;});
+      var w=winOf(same);
+      html+='<tr><td>'+(x.t||'')+'<br>【'+(x.grade||'普选')+'】</td><td>'+x.sym+'<br><span class="mut">买入价 '+x.entry+'</span></td>'
+        +'<td>'+pctHtml(x.d2)+'</td><td>'+pctHtml(x.d3)+'</td><td>'+pctHtml(x.d4)+'</td>'
+        +'<td>'+pctHtml(x.maxCh)+'</td><td>'+(w?w.rate+'% 胜'+w.w+'/'+w.n:'<span class="mut">待结算</span>')+'</td></tr>';
+    });
+    document.getElementById('recBody').innerHTML=html;
+  }
+  document.getElementById('log').textContent='币、美股、A股、韩股分开看，不混在一起；每市场里今天、昨天、更早分开，今天最前。没开盘/未到第二天待结算，不算胜率；最高涨幅只升不降。红涨绿跌。';
 }
 function emptyCard(title,body){
   return '<div class="card"><span class="tag n">'+title+'</span><p class="why">'+body+'</p></div>';
@@ -618,6 +673,34 @@ function formulaWin(kind){
   var w=a.filter(function(x){return x.r==='win';}).length;
   return '模拟胜率 '+Math.round(w/a.length*100)+'%（'+w+'/'+a.length+'，扣0.3%往返成本）';
 }
+
+function formulaLogRender(){
+  var names={nfi:'NFI风控版·币',finrl:'FinRL轮动·美股ETF',dual:'双动量·币观察'};
+  var order=['nfi','finrl','dual'],a=formulaLog();
+  function stat(list){var d=list.filter(function(x){return x.r;});
+    var w=d.filter(function(x){return x.r==='win';}).length;
+    return{rate:d.length?Math.round(w/d.length*100):null,w:w,n:d.length,pending:list.length-d.length};}
+  var total=stat(a);
+  var sum=document.getElementById('formulaWinSummary');
+  if(sum)sum.innerHTML='总胜率 '+(total.rate===null?'待结算':total.rate+'%（胜'+total.w+'/已结算'+total.n+'，待结算'+total.pending+'）')
+    +'<br>'+order.map(function(k){var st=stat(a.filter(function(x){return x.kind===k;}));
+      return names[k]+'：'+(st.rate===null?'待结算':st.rate+'% 胜'+st.w+'/'+st.n)+'（待结算'+st.pending+'）';}).join('<br>');
+  var body=document.getElementById('formulaRecBody');if(!body)return;
+  if(!a.length){body.innerHTML='<tr><td colspan="6" class="mut">暂无公式模拟记录。公式触发模拟买入后自动记一笔，次日结算。</td></tr>';return;}
+  var html='';
+  order.forEach(function(k){
+    var list=a.map(function(x,i){return{x:x,i:i};}).filter(function(r){return r.x.kind===k;})
+      .sort(function(p,q){return q.i-p.i;});
+    if(!list.length)return;
+    var st=stat(list.map(function(r){return r.x;}));
+    html+='<tr class="recMarket"><td colspan="6">'+names[k]+' · '+list.length+'条 · 胜率'+(st.rate===null?'待结算':st.rate+'% 胜'+st.w+'/'+st.n)+'</td></tr>';
+    list.forEach(function(r){var x=r.x,d=recDateOf(x);
+      html+='<tr><td>'+d.label+'<br><span class="mut">'+(x.t||'')+'</span></td><td>'+names[k]+'</td><td>'+x.sym+'</td>'
+        +'<td>'+fmt(+x.entry)+'</td><td>'+(x.r?pctHtml(x.ch):'<span class="mut">待结算</span>')+'</td>'
+        +'<td>'+(x.r?(x.r==='win'?'<b class="up">胜</b>':'<b class="dn">负</b>'):'<span class="mut">待结算</span>')+'</td></tr>';});
+  });
+  body.innerHTML=html;
+}
 async function okxDaily(inst){
   var r=await fetch('https://www.okx.com/api/v5/market/candles?instId='+inst+'&bar=1Dutc&limit=300');
   var j=await r.json(); if(!j.data)throw new Error('okx');
@@ -665,6 +748,7 @@ async function formulaScan(){
       +'<br>'+FORMULA_BT.finrl.bt+'<br><b>'+formulaWin('finrl')+'</b></p></div>';
   }catch(e){html+='<div class="card"><p class="why">FinRL ETF排名拉取失败，暂无，不编。</p></div>';}
   box.innerHTML=html;
+  formulaLogRender();
 }
 
 
