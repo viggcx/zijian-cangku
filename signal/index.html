@@ -186,9 +186,9 @@ function notify(){if('Notification'in window)Notification.requestPermission().th
 function logRender(){
   var a=[];try{a=JSON.parse(localStorage.getItem('sig_log')||'[]');}catch(e){}
   var done=a.filter(function(x){return x.r;}),win=done.filter(function(x){return x.r==='win';}).length;
-  document.getElementById('win').textContent=done.length?Math.round(win/done.length*100)+'%（'+win+'/'+done.length+'）':'0笔';
+  document.getElementById('win').textContent=done.length?Math.round(win/done.length*100)+'%（胜'+win+'/已结算'+done.length+'）':(a.length?'待结算（'+a.length+'笔未结算，不计胜率）':'待结算');
   document.getElementById('log').innerHTML=a.length?a.slice(-8).reverse().map(function(x){
-    return x.t+' '+x.sym+' 买入'+x.entry+(x.r?' · '+(x.r==='win'?'✅胜':'❌负'):' · 待结果');
+    return x.t+' '+x.sym+' 买入'+x.entry+(x.r?' · '+(x.r==='win'?'✅胜':'❌负'):' · 待结算');
   }).join('<br>'):'暂无。扫到普选自动记一笔。';
 }
 function emptyCard(title,body){
